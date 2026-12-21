@@ -4,6 +4,8 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [2.22.2] - 2026-12-21
+
 ### Security
 
 - **Dependencies updated within .NET 10**: ASP.NET Core and EF Core 10.0.16, Npgsql 10.0.4, MailKit 5.1.1, SharpCompress 0.50.12, QRCoder 1.10.0, and OpenTelemetry 1.22.0. Microsoft.Bcl.Cryptography, which the sign-in packages bring in, is held at 10.0.16 for CVE-2026-128145.
@@ -868,7 +870,8 @@ The first versioned release.
 - A design system with light and dark themes, self-hosted fonts, an app icon, and a web app manifest.
 - CI on every push, and releases published from version tags.
 
-[Unreleased]: https://github.com/doodersrage/shelf/compare/v2.22.1...HEAD
+[Unreleased]: https://github.com/doodersrage/shelf/compare/v2.22.2...HEAD
+[2.22.2]: https://github.com/doodersrage/shelf/compare/v2.22.1...v2.22.2
 [2.22.1]: https://github.com/doodersrage/shelf/compare/v2.22.0...v2.22.1
 [2.22.0]: https://github.com/doodersrage/shelf/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/doodersrage/shelf/compare/v2.20.0...v2.21.0
