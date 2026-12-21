@@ -4,6 +4,10 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Changed
+
+- **Backups sent to S3-compatible storage use AWSSDK.S3 4.1.** Nothing needs setting up again.
+
 ## [2.22.2] - 2026-12-21
 
 ### Security
