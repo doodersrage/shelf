@@ -4,6 +4,10 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Security
+
+- **Dependencies updated within .NET 10**: ASP.NET Core and EF Core 10.0.16, Npgsql 10.0.4, MailKit 5.1.1, SharpCompress 0.50.12, QRCoder 1.10.0, and OpenTelemetry 1.22.0. Microsoft.Bcl.Cryptography, which the sign-in packages bring in, is held at 10.0.16 for CVE-2026-128145.
+
 ## [2.22.1] - 2026-11-22
 
 ### Security
