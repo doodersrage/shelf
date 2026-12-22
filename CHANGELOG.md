@@ -4,6 +4,8 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-21
+
 ### Changed
 
 - **Backups sent to S3-compatible storage use AWSSDK.S3 4.1.** Nothing needs setting up again.
@@ -886,7 +888,8 @@ The first versioned release.
 - A design system with light and dark themes, self-hosted fonts, an app icon, and a web app manifest.
 - CI on every push, and releases published from version tags.
 
-[Unreleased]: https://github.com/doodersrage/shelf/compare/v2.22.2...HEAD
+[Unreleased]: https://github.com/doodersrage/shelf/compare/v2.23.0...HEAD
+[2.23.0]: https://github.com/doodersrage/shelf/compare/v2.22.2...v2.23.0
 [2.22.2]: https://github.com/doodersrage/shelf/compare/v2.22.1...v2.22.2
 [2.22.1]: https://github.com/doodersrage/shelf/compare/v2.22.0...v2.22.1
 [2.22.0]: https://github.com/doodersrage/shelf/compare/v2.21.0...v2.22.0
