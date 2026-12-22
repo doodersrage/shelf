@@ -6,6 +6,7 @@
 @inject FileChecker Checker
 @inject BackupCheck Backups
 @inject EbookStore Ebooks
+@inject AudioStore Audio
 
 <PageTitle>@T("Tidy up") · Shelf</PageTitle>
 
@@ -114,6 +115,34 @@
         }
     }
 </section>
+
+@if (undated.Count > 0)
+{
+    <section class="panel" aria-labelledby="undated-heading">
+        <h2 id="undated-heading">@T("Books with no date added")</h2>
+        <p class="hint">@T("An older version of Shelf saved books made from files without the day they were added. These are the likeliest days: when the book's file was saved or, where that doesn't say, when the book before it was added. Nothing changes until you choose, and it can be undone.")</p>
+        <table class="tidy-table">
+            <thead>
+                <tr><th scope="col">@T("Title")</th><th scope="col">@T("Date added")</th><th scope="col">@T("Taken from")</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in undated.Take(shownUndated))
+                {
+                    <tr>
+                        <td><a href="/library/@item.BookId">@item.Title</a> <span class="hint">@item.Author</span></td>
+                        <td>@item.Likely.Medium()</td>
+                        <td>@(item.FromFile ? T("its file") : T("the book before it"))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (undated.Count > shownUndated)
+        {
+            <button type="button" class="quiet" @onclick="() => shownUndated += 50">@T("Show {0} more", Math.Min(50, undated.Count - shownUndated))</button>
+        }
+        <p><button type="button" @onclick="ApplyDates">@T("Use these dates: {0}", Localization.Counts.Books(undated.Count))</button></p>
+    </section>
+}
 
 <section class="panel" aria-labelledby="files-heading">
     <h2 id="files-heading">@T("Files")</h2>
@@ -299,6 +328,8 @@
     private readonly Dictionary<string, string> keep = [];
     private int shownAuthors = 50;
     private int shownSeries = 50;
+    private IReadOnlyList<UndatedBook> undated = [];
+    private int shownUndated = 50;
     private int missingCovers;
     private int missingDetails;
     private string? note;
@@ -335,6 +366,7 @@
         series = await Tidy.SeriesInTitlesAsync(db);
         publishers = await Tidy.PublisherGroupsAsync(db);
         flags = await Tidy.FlagsAsync(db);
+        undated = await Tidy.UndatedAsync(db, FileTime);
         var books = await db.Books.AsNoTracking().ToListAsync();
         missingCovers = books.Count(DetailsFiller.LacksCover);
         missingDetails = books.Count(DetailsFiller.NeedsDetails);
@@ -411,6 +443,20 @@
             changed += await Tidy.UseSpellingAsync(db, [.. group.Spellings.Select(item => item.Name)], keep.GetValueOrDefault(group.Key, group.Usual));
         }
 
+        note = T("Changed: {0}.", Localization.Counts.Books(changed));
+        await LoadAsync();
+    }
+
+    // When a book's stored file was written, which is when it came in: Shelf never writes one twice.
+    private DateTimeOffset? FileTime(string? ebook, string? audio) =>
+        (Ebooks.OpenPath(ebook) ?? Audio.TrackPath(audio, 0)) is { } path ? new DateTimeOffset(File.GetLastWriteTimeUtc(path), TimeSpan.Zero) : null;
+
+    private async Task ApplyDates()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var batch = await History.StartAsync(db, BatchKind.Edit, T("Dates added put in"));
+        using var _ = History.Use(batch.Id);
+        var changed = await Tidy.ApplyDatesAsync(db, undated);
         note = T("Changed: {0}.", Localization.Counts.Books(changed));
         await LoadAsync();
     }

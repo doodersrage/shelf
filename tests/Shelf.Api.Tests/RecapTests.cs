@@ -4,7 +4,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shelf.Api.Books;
+using Shelf.Api.Data;
 
 namespace Shelf.Api.Tests;
 
@@ -12,6 +15,76 @@ public sealed class RecapTests(ShelfApiFactory factory) : IClassFixture<ShelfApi
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
     private static readonly string Fixtures = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "e2e", "fixtures"));
+
+    [Theory]
+    [InlineData("Introduction by Someone", "", true)]
+    [InlineData("Vorwort", "", true)]
+    [InlineData("I", "<body class=\"x\" epub:type=\"frontmatter introduction\">", true)]
+    [InlineData("Prologue", "<body>", false)]
+    [InlineData("Prólogo", "<body>", false)]
+    [InlineData("Introductions Are Made", "<body>", false)]
+    [InlineData("Chapter 1", "<p>The introduction went badly.</p>", false)]
+    public void An_introduction_is_told_from_the_story(string title, string html, bool about) => Assert.Equal(about, Recaps.IsAboutTheBook(title, html));
+
+    [Fact]
+    public async Task A_recap_leaves_out_the_introduction_and_the_passage_of_a_recording_still_being_heard()
+    {
+        var reader = await factory.SignUpAsync("Careful Recap Reader");
+        var book = (await (await reader.PostAsJsonAsync("/books", new CreateBookRequest("The Careful One", "Someone", BookStatus.Reading, null), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions))!;
+        var long1 = string.Join(' ', Enumerable.Repeat("The butler did it, as the ending shows.", 10));
+        var long2 = string.Join(' ', Enumerable.Repeat("It rained on the old house all night.", 10));
+        using (var content = new MultipartFormDataContent { { new ByteArrayContent(Epub(("Introduction", long1), ("Chapter One", long2), ("Chapter Two", "Morning came."))), "file", "careful.epub" } })
+        {
+            (await reader.PostAsync($"/books/{book.Id}/ebook", content)).EnsureSuccessStatusCode();
+        }
+
+        factory.Writer.Asked.Clear();
+        (await reader.PostAsJsonAsync($"/books/{book.Id}/recap", new RecapRequest(2, 0.5), JsonOptions)).EnsureSuccessStatusCode();
+        Assert.Contains(factory.Writer.Asked, ask => ask.Prompt.Contains("rained on the old house", StringComparison.Ordinal));
+        Assert.DoesNotContain(factory.Writer.Asked, ask => ask.Prompt.Contains("butler", StringComparison.Ordinal));
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShelfDb>();
+            var stored = await db.Books.IgnoreQueryFilters().SingleAsync(item => item.Id == book.Id);
+            stored.AudioStoredName = "careful-audio";
+            foreach (var (start, text) in new[] { (0.0, "Heard whole."), (15.0, "Still being said."), (30.0, "Not begun.") })
+            {
+                db.SpokenTexts.Add(new SpokenText { BookId = book.Id, AudioStoredName = "careful-audio", Start = start, Text = text });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        factory.Writer.Asked.Clear();
+        (await reader.PostAsJsonAsync($"/books/{book.Id}/recap", new RecapRequest(Seconds: 20), JsonOptions)).EnsureSuccessStatusCode();
+        var asked = Assert.Single(factory.Writer.Asked).Prompt;
+        Assert.Contains("Heard whole.", asked, StringComparison.Ordinal);
+        Assert.DoesNotContain("Still being said.", asked, StringComparison.Ordinal);
+    }
+
+    private static byte[] Epub(params (string Title, string Text)[] chapters)
+    {
+        using var file = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Write(string name, string text)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(text);
+            }
+
+            Write("META-INF/container.xml", "<container xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"c.opf\"/></rootfiles></container>");
+            Write("c.opf", "<package xmlns=\"http://www.idpf.org/2007/opf\"><manifest>" + string.Concat(chapters.Select((_, at) => $"<item id=\"c{at}\" href=\"c{at}.xhtml\" media-type=\"application/xhtml+xml\"/>"))
+                + "</manifest><spine>" + string.Concat(chapters.Select((_, at) => $"<itemref idref=\"c{at}\"/>")) + "</spine></package>");
+            for (var at = 0; at < chapters.Length; at++)
+            {
+                Write($"c{at}.xhtml", $"<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><h1>{chapters[at].Title}</h1><p>{chapters[at].Text}</p></body></html>");
+            }
+        }
+
+        return file.ToArray();
+    }
 
     [Fact]
     public async Task A_recap_covers_the_book_up_to_the_place_and_nothing_after()

@@ -244,7 +244,8 @@ public sealed record ReaderType(int Size = ReaderType.DefaultSize, int Leading =
 {
     public const int DefaultSize = 100;
     public const int DefaultLeading = 160;
-    public const int DefaultWidth = 38;
+    // In ems: about 70 characters a line in a book's usual type, within the 45 to 75 that read most easily.
+    public const int DefaultWidth = 30;
     public static readonly string[] Themes = ["light", "sepia", "dark"];
     public static readonly string[] Fonts = ["serif", "sans"];
 

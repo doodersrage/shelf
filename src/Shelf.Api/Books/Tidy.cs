@@ -30,6 +30,10 @@ public sealed record PublisherGroup(string Key, IReadOnlyList<AuthorSpelling> Sp
 // A series named inside a title, as files and other catalogs often have it: the title it should have, and the series.
 public sealed record SeriesInTitle(int BookId, string Title, string NewTitle, string Series, int? Number);
 
+// A book saved without the day it was added, and the day it most likely was: from its file, kept that day, or from the
+// book added just before it.
+public sealed record UndatedBook(int BookId, string Title, string Author, DateTimeOffset Likely, bool FromFile);
+
 // Tidying a shelf brought in from elsewhere: one spelling for each author, and series taken out of titles.
 public static partial class Tidy
 {
@@ -242,6 +246,67 @@ public static partial class Tidy
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        return changed;
+    }
+
+    // Books made from files were once saved as added in the year 1. fileTime is when a book's stored file was
+    // written, if it has one; a time that doesn't fit between the books added before and after it (the files were copied
+    // since, say) is passed over for the day of the book before. A book with nothing to go by is left out.
+    public static async Task<IReadOnlyList<UndatedBook>> UndatedAsync(ShelfDb db, Func<string?, string?, DateTimeOffset?> fileTime, CancellationToken cancellationToken = default)
+    {
+        var books = await db.Books.AsNoTracking().Where(book => book.VisitingLinkId == null).OrderBy(book => book.Id)
+            .Select(book => new { book.Id, book.Title, book.Author, book.AddedAt, book.EbookStoredName, book.AudioStoredName }).ToListAsync(cancellationToken);
+        var slack = TimeSpan.FromDays(1);
+        var next = new DateTimeOffset?[books.Count];
+        for (var index = books.Count - 2; index >= 0; index--)
+        {
+            next[index] = books[index + 1].AddedAt.Year > 1 ? books[index + 1].AddedAt : next[index + 1];
+        }
+
+        var found = new List<UndatedBook>();
+        DateTimeOffset? known = null, before = null;
+        for (var index = 0; index < books.Count; index++)
+        {
+            var book = books[index];
+            if (book.AddedAt.Year > 1)
+            {
+                known = before = book.AddedAt;
+                continue;
+            }
+
+            var file = fileTime(book.EbookStoredName, book.AudioStoredName);
+            var fits = file is { } at && at <= DateTimeOffset.UtcNow && (known is null || at >= known - slack) && (next[index] is null || at <= next[index] + slack);
+            if ((fits ? file : before ?? next[index]) is { } likely)
+            {
+                found.Add(new UndatedBook(book.Id, book.Title, book.Author, likely, fits));
+                before = likely;
+            }
+        }
+
+        return found;
+    }
+
+    public static async Task<int> ApplyDatesAsync(ShelfDb db, IEnumerable<UndatedBook> found, CancellationToken cancellationToken = default)
+    {
+        var changed = 0;
+        foreach (var some in found.Chunk(500))
+        {
+            var byId = some.ToDictionary(item => item.BookId);
+            foreach (var book in await db.Books.Where(book => byId.Keys.Contains(book.Id)).ToListAsync(cancellationToken))
+            {
+                // Only if it still has none.
+                if (book.AddedAt.Year > 1)
+                {
+                    continue;
+                }
+
+                book.AddedAt = byId[book.Id].Likely.ToUniversalTime();
+                changed++;
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         return changed;
     }
 }

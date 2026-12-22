@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using Shelf.Api.Books;
 using Shelf.Api.Data;
 using Shelf.Api.Readers;
@@ -72,6 +73,52 @@ public sealed class TidyTests(ShelfApiFactory factory) : IClassFixture<ShelfApiF
         var tombs = books.Single(book => book.Title == "The Tombs of Atuan");
         Assert.Equal(("Earthsea Cycle", 2, "Ursula K. Le Guin"), (tombs.Series, tombs.SeriesNumber, tombs.Author));
         Assert.Contains("Series inside titles", await client.GetStringAsync("/tidy"));
+    }
+
+    [Fact]
+    public async Task Books_saved_without_the_day_they_were_added_are_given_a_likely_one_and_it_can_be_undone()
+    {
+        var client = await factory.SignUpAsync("Undated Reader");
+        var other = await factory.SignUpAsync("Undated Neighbour");
+        await other.PostAsJsonAsync("/books", new CreateBookRequest("Theirs", "Someone", BookStatus.Want, null), JsonOptions);
+        foreach (var title in new[] { "First", "By its file", "Copied since", "No file", "Last" })
+        {
+            await client.PostAsJsonAsync("/books", new CreateBookRequest(title, "Someone", BookStatus.Want, null), JsonOptions);
+        }
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<ShelfReader>().Use(await factory.ReaderIdAsync("Undated Reader"));
+        var db = scope.ServiceProvider.GetRequiredService<ShelfDb>();
+        var (first, last) = (new DateTimeOffset(2025, 3, 1, 9, 0, 0, TimeSpan.Zero), new DateTimeOffset(2025, 6, 1, 9, 0, 0, TimeSpan.Zero));
+        var filed = first.AddDays(40);
+        foreach (var book in await db.Books.ToListAsync())
+        {
+            book.AddedAt = book.Title switch { "First" => first, "Last" => last, _ => default };
+            book.EbookStoredName = book.Title switch { "By its file" => "filed.epub", "Copied since" => "copied.epub", _ => null };
+        }
+
+        await db.SaveChangesAsync();
+        DateTimeOffset? FileTime(string? ebook, string? audio) => ebook switch { "filed.epub" => filed, "copied.epub" => last.AddYears(1), _ => null };
+        var found = await Tidy.UndatedAsync(db, FileTime);
+        Assert.Equal([("By its file", filed, true), ("Copied since", filed, false), ("No file", filed, false)], found.Select(book => (book.Title, book.Likely, book.FromFile)));
+        // Shown, and nothing changed by showing it.
+        var page = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/tidy"));
+        Assert.Contains("Books with no date added", page);
+        Assert.DoesNotContain("Theirs", page);
+        Assert.Equal(3, (await Tidy.UndatedAsync(db, FileTime)).Count);
+
+        var batch = await History.StartAsync(db, BatchKind.Edit, "Dates");
+        using (History.Use(batch.Id))
+        {
+            Assert.Equal(3, await Tidy.ApplyDatesAsync(db, found));
+        }
+
+        Assert.Empty(await Tidy.UndatedAsync(db, FileTime));
+        Assert.DoesNotContain("Books with no date added", await client.GetStringAsync("/tidy"));
+        var stores = scope.ServiceProvider;
+        Assert.NotNull(await History.UndoAsync(db, stores.GetRequiredService<EbookStore>(), stores.GetRequiredService<AudioStore>(), stores.GetRequiredService<CoverStore>(), batch.Id));
+        db.ChangeTracker.Clear();
+        Assert.Equal(3, (await Tidy.UndatedAsync(db, FileTime)).Count);
     }
 
     [Fact]

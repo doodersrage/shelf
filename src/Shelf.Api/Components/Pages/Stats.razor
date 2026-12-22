@@ -47,6 +47,7 @@ else
         {
             <p>@((MarkupString)T("<strong>{0}</strong> of {1} pages read this year", PagesThisYear.ToString("N0"), goals.Pages.ToString("N0")))</p>
             <progress class="goal" max="@goals.Pages" value="@Math.Min(PagesThisYear, goals.Pages)" aria-label="@T("{0} of {1} pages read", PagesThisYear, goals.Pages)"></progress>
+            <p class="hint">@T("The pages of the books finished this year.")</p>
         }
         @if (goals.Hours > 0)
         {
@@ -165,7 +166,7 @@ else
         <section class="panel" aria-labelledby="year-heading">
             <h2 id="year-heading">@T("A year of reading")</h2>
             <p>
-                @T("Read or listened on {0} days in the last year.", year.ActiveDays)
+                @(year.ActiveDays == 1 ? T("Read or listened on 1 day in the last year.") : T("Read or listened on {0} days in the last year.", year.ActiveDays))
                 @if (year.LongestRun > 1)
                 {
                     @(" " + T("The longest run was {0} days.", year.LongestRun))
@@ -175,16 +176,33 @@ else
                     @(" " + T("The fullest month was {0}.", busiest))
                 }
             </p>
-            @* The grid is a picture of the sentence above; each day's own count is in its title for a pointer. *@
-            <div class="year-grid" aria-hidden="true">
-                @foreach (var day in year.Days)
-                {
-                    <span class="@YearDayClass(day)" title="@DayTitle(day)"></span>
-                }
+            @* The grid is a picture of the sentence above and the days listed below it, which anyone can reach; each day's own
+               count is in its title too, for a pointer. *@
+            <div class="year-scroll" aria-hidden="true">
+                <div class="year-grid">
+                    @foreach (var day in year.Days)
+                    {
+                        <span class="@YearDayClass(day)" title="@DayTitle(day)"></span>
+                    }
+                </div>
             </div>
             <p class="year-key hint" aria-hidden="true">
                 @T("Less") <span class="day l0"></span><span class="day l1"></span><span class="day l2"></span><span class="day l3"></span><span class="day l4"></span> @T("More")
             </p>
+            <p class="hint">@T("A day is darker from 15 minutes with a book, again from 45, and darkest from 90. Each page logged counts as two minutes.")</p>
+            <details>
+                <summary>@T("Day by day")</summary>
+                <ul class="tag-counts">
+                    @foreach (var day in year.Days.Where(day => day.Level > 0).Reverse().Take(shownDays))
+                    {
+                        <li>@DayTitle(day)</li>
+                    }
+                </ul>
+                @if (year.ActiveDays > shownDays)
+                {
+                    <button type="button" class="quiet" @onclick="() => shownDays += 31">@T("Show {0} more", Math.Min(31, year.ActiveDays - shownDays))</button>
+                }
+            </details>
         </section>
     }
 
@@ -217,6 +235,13 @@ else
     {
         <section class="panel" aria-labelledby="milestones-heading">
             <h2 id="milestones-heading">@T("Milestones")</h2>
+            <p class="hint">
+                @T("Counted from the books you've finished, by the day you finished each; pages from those whose page count is known.")
+                @if (undated > 0)
+                {
+                    @(" " + T("Left out, for want of a finish date: {0}.", Localization.Counts.Books(undated)))
+                }
+            </p>
             <ol class="milestones">
                 @foreach (var milestone in milestones.Take(showAllMilestones ? milestones.Length : 6))
                 {
@@ -252,6 +277,7 @@ else
         <p><strong>@stats.Loved</strong><span>@T("Loved")</span></p>
         <p><strong>@stats.OnLoan</strong><span>@T("On loan")</span></p>
     </div>
+    <p class="hint">@T("Pages read are all the pages of the books you've finished, and those up to your page in the books you're reading; a book with no page count adds none. Loved are the books you marked as loved.")</p>
 
     <section class="panel" aria-labelledby="month-heading">
         <h2 id="month-heading">@shown.MonthYear()</h2>
@@ -446,6 +472,7 @@ else
         yearOfReading = await Insights.YearAsync(db, Today);
         (favouriteAuthors, favouriteKinds, favouriteSeries) = Insights.Favourites(shelf);
         milestones = Insights.Milestones(counted, stats.YearlyGoal, Today);
+        undated = counted.Count(book => book.Status == BookStatus.Finished && book.FinishedOn is null);
         sessionDays = [.. shelf.SelectMany(book => book.Sessions).Select(session => session.Date)];
         finishedByMonth = new int[12];
         foreach (var book in counted)
@@ -552,6 +579,8 @@ else
 
     private (string Title, Favourite[] Items)[] FavouriteLists => [(T("Authors"), favouriteAuthors), (T("Kinds of book"), favouriteKinds), (T("Series"), favouriteSeries)];
     private bool showAllMilestones;
+    private int shownDays = 31;
+    private int undated;
 
     private static string YearDayClass(ActivityDay day) => day.Level < 0 ? "day l0 future" : $"day l{day.Level}";
 

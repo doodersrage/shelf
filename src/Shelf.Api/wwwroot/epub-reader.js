@@ -124,7 +124,7 @@ function rules() {
 
 // The reading width: the book's column is kept to it, centered, in either layout.
 function widthOf() {
-  return `calc(${style.width ?? 38}em * ${(style.size ?? 100) / 100} + 4rem)`;
+  return `calc(${style.width ?? 30}em * ${(style.size ?? 100) / 100} + 4rem)`;
 }
 
 function applyStyle() {
