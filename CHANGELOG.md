@@ -4,6 +4,8 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-22
+
 ### Added
 
 - **Server health says when your reverse proxy is being ignored**, with the address your visit came from and the setting to change, and the admin page points to it. A wrong `Hosting:KnownProxies`, or `Hosting:BehindProxy` left off, showed nowhere, while cookies weren't kept to HTTPS and passkeys failed. The log says it too. Who is trusted hasn't changed. The documentation has a new part on finding the address, in Docker above all.
@@ -910,7 +912,8 @@ The first versioned release.
 - A design system with light and dark themes, self-hosted fonts, an app icon, and a web app manifest.
 - CI on every push, and releases published from version tags.
 
-[Unreleased]: https://github.com/doodersrage/shelf/compare/v2.24.0...HEAD
+[Unreleased]: https://github.com/doodersrage/shelf/compare/v2.25.0...HEAD
+[2.25.0]: https://github.com/doodersrage/shelf/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/doodersrage/shelf/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/doodersrage/shelf/compare/v2.22.2...v2.23.0
 [2.22.2]: https://github.com/doodersrage/shelf/compare/v2.22.1...v2.22.2
