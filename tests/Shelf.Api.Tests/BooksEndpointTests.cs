@@ -662,7 +662,7 @@ public sealed class BooksEndpointTests(ShelfApiFactory factory) : IClassFixture<
             Author = item.Author,
             Status = item.Status,
         }).ToList();
-        var expected = BookRules.Pick(shelf, BookStatus.Want, DateOnly.FromDateTime(DateTime.UtcNow));
+        var expected = BookRules.Pick(shelf, BookStatus.Want, ReaderClock.Today(null));
 
         var pick = await _client.GetFromJsonAsync<BookResponse>("/books/pick", JsonOptions);
         Assert.Equal(expected?.Id, pick?.Id);
@@ -973,7 +973,7 @@ public sealed class BooksEndpointTests(ShelfApiFactory factory) : IClassFixture<
         var page = await _client.GetAsync("/stats");
         var html = await page.Content.ReadAsStringAsync();
         Assert.Contains("Earlier", html);
-        Assert.Contains(DateOnly.FromDateTime(DateTime.UtcNow).ToString("MMMM yyyy"), html);
+        Assert.Contains(ReaderClock.Today(null).ToString("MMMM yyyy"), html);
     }
 
     [Fact]
@@ -1070,7 +1070,7 @@ public sealed class BooksEndpointTests(ShelfApiFactory factory) : IClassFixture<
     [Fact]
     public async Task A_loan_due_date_shows_on_the_loans_page()
     {
-        var due = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-2);
+        var due = ReaderClock.Today(null).AddDays(-2);
         var book = await CreateAsync(new CreateBookRequest(
             "Changing Planes",
             "Ursula K. Le Guin",

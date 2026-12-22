@@ -789,7 +789,7 @@ public sealed class AbsImporter(IServiceScopeFactory scopes, IHttpClientFactory 
         var changed = false;
         if (job.Options.Progress && life.Progress.TryGetValue(itemId, out var progress))
         {
-            changed |= Place(book, progress, lengths, ebooks, db.Today);
+            changed |= Place(book, progress, lengths, ebooks, db.Today, db.ReaderZone);
         }
 
         if (job.Options.Bookmarks && book.AudioStoredName is not null && life.Bookmarks.TryGetValue(itemId, out var marks))
@@ -844,9 +844,9 @@ public sealed class AbsImporter(IServiceScopeFactory scopes, IHttpClientFactory 
     }
 
     // Where the reader stopped: finished, or a time across the tracks and a place in the e-book; with when they began.
-    private static bool Place(Book book, AbsProgress progress, IReadOnlyList<double> lengths, EbookStore ebooks, DateOnly today)
+    private static bool Place(Book book, AbsProgress progress, IReadOnlyList<double> lengths, EbookStore ebooks, DateOnly today, string? zone)
     {
-        static DateOnly? Day(long? at) => at is long ms ? DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime) : null;
+        DateOnly? Day(long? at) => at is long ms ? ReaderClock.Day(DateTimeOffset.FromUnixTimeMilliseconds(ms), zone) : null;
         var started = Day(progress.StartedAt);
         void Began()
         {

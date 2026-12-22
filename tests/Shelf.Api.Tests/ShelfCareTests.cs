@@ -182,7 +182,7 @@ public sealed class ShelfCareTests(ShelfApiFactory factory) : IClassFixture<Shel
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.DeleteAsync($"/books/asks/{wantedAsk.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.PostAsJsonAsync($"/books/asks/{wantedAsk.Id}/lend", new LendAskRequest(), JsonOptions)).StatusCode);
 
-        var due = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(21);
+        var due = ReaderClock.Today(null).AddDays(21);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync($"/books/asks/{wantedAsk.Id}/lend", new LendAskRequest(due), JsonOptions)).StatusCode);
         var borrowed = Assert.Single(await _admin.GetFromJsonAsync<BorrowedBook[]>("/books/borrowed", JsonOptions) ?? [], book => book.Id == wanted.Id);
         Assert.Equal(due, borrowed.DueOn);
@@ -256,7 +256,7 @@ public sealed class ShelfCareTests(ShelfApiFactory factory) : IClassFixture<Shel
     {
         var borrower = await factory.SignUpAsync("Lark");
         var borrowerId = await factory.ReaderIdAsync("Lark");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         var late = await CreateAsync(_admin, new CreateBookRequest("Long Overdue", "Someone", BookStatus.Want, null));
         var soon = await CreateAsync(_admin, new CreateBookRequest("Due Soon", "Someone", BookStatus.Want, null));
         await _admin.PostAsJsonAsync($"/books/{late.Id}/lend", new LendRequest(borrowerId, today.AddDays(-2)), JsonOptions);

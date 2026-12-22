@@ -108,7 +108,7 @@ KOReader's statistics count the time you spend on each page. To have it count on
 1. Connect the e-reader to a computer, and copy `statistics.sqlite3` from KOReader's settings folder (`koreader/settings`; on a Kobo, `.adds/koreader/settings`; on Android, `koreader/settings` in the device's storage).
 2. On **Devices**, under **Bring reading time from KOReader**, choose the file.
 
-Each book is matched by KOReader's fingerprint of the file, which is the same when it came from Shelf, or else by its title and author, among your books and the books lent to you. The time goes to each day it was read, in UTC as Shelf counts days, beside any time you read the same book in Shelf's own reader. Bringing the file again replaces what it brought before, so bring it as often as you like.
+Each book is matched by KOReader's fingerprint of the file, which is the same when it came from Shelf, or else by its title and author, among your books and the books lent to you. The time goes to each day it was read, in your [time zone](library.md#your-time-zone), beside any time you read the same book in Shelf's own reader. Bringing the file again replaces what it brought before, so bring it as often as you like.
 
 ## Highlights from a Kindle
 

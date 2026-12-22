@@ -3,7 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shelf.Api.Books;
+using Shelf.Api.Data;
+using Shelf.Api.Readers;
 
 namespace Shelf.Api.Tests;
 
@@ -16,10 +20,11 @@ public sealed class KoreaderStatsTests(ShelfApiFactory factory) : IClassFixture<
     {
         var reader = await factory.SignUpAsync("KOReader Statistician");
         var book = (await (await reader.PostAsJsonAsync("/books", new CreateBookRequest("The Dispossessed", "Ursula K. Le Guin", BookStatus.Reading, null), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions))!;
-        var today = DateTimeOffset.UtcNow.Date;
-        var yesterday = new DateTimeOffset(today.AddDays(-1), TimeSpan.Zero);
+        // Midnight where the server is, whose days these are.
+        var today = ReaderClock.Today(null).ToDateTime(default, DateTimeKind.Local);
+        var yesterday = new DateTimeOffset(today.AddDays(-1));
         var path = Statistics(
-            ("The Dispossessed", "Ursula K. Le Guin", [(yesterday.AddHours(9), 600), (yesterday.AddHours(9.5), 300), (new DateTimeOffset(today, TimeSpan.Zero).AddHours(1), 120)]),
+            ("The Dispossessed", "Ursula K. Le Guin", [(yesterday.AddHours(9), 600), (yesterday.AddHours(9.5), 300), (new DateTimeOffset(today).AddHours(1), 120)]),
             ("Not Here", "Nobody", [(yesterday, 60)]));
         try
         {
@@ -42,6 +47,39 @@ public sealed class KoreaderStatsTests(ShelfApiFactory factory) : IClassFixture<
 
         var wrong = new MultipartFormDataContent { { new ByteArrayContent("not sqlite"u8.ToArray()), "file", "statistics.sqlite3" } };
         Assert.Equal(HttpStatusCode.BadRequest, (await reader.PostAsync("/books/reading-time/koreader", wrong)).StatusCode);
+    }
+
+    // Read at 22:30 in New York, which is the next day in UTC, where it was once counted: bringing the file again moves
+    // it, and leaves another device's time on that day alone.
+    [Fact]
+    public async Task Time_read_in_the_evening_is_that_days_and_time_once_brought_under_the_next_is_moved()
+    {
+        var reader = await factory.SignUpAsync("Evening Statistician");
+        await reader.PutAsJsonAsync("/settings/timezone", new TimeZoneRequest("America/New_York"), JsonOptions);
+        var book = (await (await reader.PostAsJsonAsync("/books", new CreateBookRequest("Night Pages", "Someone", BookStatus.Reading, null), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions))!;
+        var readerId = await factory.ReaderIdAsync("Evening Statistician");
+        await using var scope = factory.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<ShelfReader>().Use(readerId);
+        var db = scope.ServiceProvider.GetRequiredService<ShelfDb>();
+        db.ReadingDays.Add(new ReadingDay { BookId = book.Id, ReaderId = readerId, Day = new DateOnly(2025, 7, 2), DeviceSeconds = 600 });
+        db.ReadingDays.Add(new ReadingDay { BookId = book.Id, ReaderId = readerId, Day = new DateOnly(2025, 7, 9), DeviceSeconds = 45 });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var path = Statistics(("Night Pages", "Someone", [(new DateTimeOffset(2025, 7, 2, 2, 30, 0, TimeSpan.Zero), 600), (new DateTimeOffset(2025, 7, 9, 2, 30, 0, TimeSpan.Zero), 300)]));
+        try
+        {
+            await UploadAsync(reader, path);
+            var days = await db.ReadingDays.AsNoTracking().Where(day => day.BookId == book.Id).ToDictionaryAsync(day => day.Day, day => day.DeviceSeconds);
+            Assert.Equal(600, days[new DateOnly(2025, 7, 1)]);
+            Assert.Equal(0, days[new DateOnly(2025, 7, 2)]);
+            Assert.Equal(300, days[new DateOnly(2025, 7, 8)]);
+            Assert.Equal(45, days[new DateOnly(2025, 7, 9)]);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     private static async Task<KoreaderStatsImport> UploadAsync(HttpClient reader, string path)

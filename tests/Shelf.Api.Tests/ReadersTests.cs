@@ -300,7 +300,7 @@ public sealed partial class ReadersTests(ShelfApiFactory factory) : IClassFixtur
         Assert.Contains(readers!, reader => reader.Id == borrowerId && reader.Name == "Therru");
         Assert.DoesNotContain(readers!, reader => reader.Id == factory.ReaderId);
 
-        var due = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(14);
+        var due = ReaderClock.Today(null).AddDays(14);
         var lent = await _tenar.PostAsJsonAsync($"/books/{book.Id}/lend", new LendRequest(borrowerId, due), JsonOptions);
         Assert.Equal(HttpStatusCode.OK, lent.StatusCode);
         var loaned = await lent.Content.ReadFromJsonAsync<BookResponse>(JsonOptions);

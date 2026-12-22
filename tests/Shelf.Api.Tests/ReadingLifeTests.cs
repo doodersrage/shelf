@@ -28,7 +28,7 @@ public sealed class ReadingLifeTests(ShelfApiFactory factory) : IClassFixture<Sh
         Assert.Equal(HttpStatusCode.BadRequest, (await reader.PostAsync($"/books/{other.Id}/again", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await reader.PostAsync($"/books/{book.Id}/again", null)).StatusCode);
         var now = (await reader.GetFromJsonAsync<BookResponse>($"/books/{book.Id}", JsonOptions))!;
-        Assert.Equal((BookStatus.Reading, (DateOnly?)DateOnly.FromDateTime(DateTime.UtcNow), (DateOnly?)null, (int?)4), (now.Status, now.StartedOn, now.FinishedOn, now.Rating));
+        Assert.Equal((BookStatus.Reading, (DateOnly?)ReaderClock.Today(null), (DateOnly?)null, (int?)4), (now.Status, now.StartedOn, now.FinishedOn, now.Rating));
 
         var reads = (await reader.GetFromJsonAsync<ReadThrough[]>($"/books/{book.Id}/reads", JsonOptions))!;
         Assert.Equal(2, reads.Length);
@@ -44,7 +44,7 @@ public sealed class ReadingLifeTests(ShelfApiFactory factory) : IClassFixture<Sh
             scope.ServiceProvider.GetRequiredService<ShelfReader>().Use(await factory.ReaderIdAsync("Rereading Reader"));
             var db = scope.ServiceProvider.GetRequiredService<ShelfDb>();
             Assert.Equal(1, (await YearReview.BuildAsync(db, 2019)).Finished);
-            Assert.Equal(1, (await YearReview.BuildAsync(db, DateTime.UtcNow.Year)).Finished);
+            Assert.Equal(1, (await YearReview.BuildAsync(db, ReaderClock.Today(null).Year)).Finished);
             Assert.Contains(2019, await YearReview.YearsAsync(db));
         }
 
@@ -135,7 +135,7 @@ public sealed class ReadingLifeTests(ShelfApiFactory factory) : IClassFixture<Sh
     public async Task A_collection_carries_notes_and_a_plan_that_says_whether_it_fits()
     {
         var reader = await factory.SignUpAsync("Planning Reader");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         // A year's pace: 3,650 pages finished, ten a day.
         await CreateAsync(reader, new CreateBookRequest("Read Before", "Someone", BookStatus.Finished, null, Pages: 3650, FinishedOn: today.AddDays(-30)));
         var first = await CreateAsync(reader, new CreateBookRequest("Short One", "Someone", BookStatus.Want, null, Pages: 100));
@@ -236,7 +236,7 @@ public sealed class ReadingLifeTests(ShelfApiFactory factory) : IClassFixture<Sh
     public async Task A_book_added_as_finished_on_an_earlier_day_gets_no_start_after_it()
     {
         var reader = await factory.SignUpAsync("Dated Reader");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         var earlier = await CreateAsync(reader, new CreateBookRequest("Read Long Ago", "Someone", BookStatus.Finished, null, FinishedOn: new DateOnly(2015, 6, 1)));
         Assert.Equal(((DateOnly?)null, (DateOnly?)new DateOnly(2015, 6, 1)), (earlier.StartedOn, earlier.FinishedOn));
         var now = await CreateAsync(reader, new CreateBookRequest("Read Today", "Someone", BookStatus.Finished, null));
@@ -247,7 +247,7 @@ public sealed class ReadingLifeTests(ShelfApiFactory factory) : IClassFixture<Sh
     public async Task Goals_of_a_readers_own_count_the_years_finishes()
     {
         var reader = await factory.SignUpAsync("Goal Setter");
-        var year = DateTime.UtcNow.Year;
+        var year = ReaderClock.Today(null).Year;
         await CreateAsync(reader, new CreateBookRequest("Old Favourite", "Known Author", BookStatus.Finished, null, FinishedOn: new DateOnly(year - 2, 3, 1)));
         await CreateAsync(reader, new CreateBookRequest("The Histories", "Herodotus", BookStatus.Finished, null, FinishedOn: new DateOnly(year, 1, 5), Tags: ["history"]));
         await CreateAsync(reader, new CreateBookRequest("SPQR", "Mary Beard", BookStatus.Finished, null, FinishedOn: new DateOnly(year, 1, 9), Tags: ["History"], Series: "Rome"));
@@ -353,7 +353,7 @@ public sealed class ReadingLifeTests(ShelfApiFactory factory) : IClassFixture<Sh
         var reader = await factory.SignUpAsync("Long Year Reader");
         var readerId = await factory.ReaderIdAsync("Long Year Reader");
         var book = await CreateAsync(reader, new CreateBookRequest("Read All Year", "Someone", BookStatus.Reading, null));
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             scope.ServiceProvider.GetRequiredService<ShelfReader>().Use(readerId);

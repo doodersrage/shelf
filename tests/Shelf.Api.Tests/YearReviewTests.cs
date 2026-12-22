@@ -13,14 +13,14 @@ public sealed class YearReviewTests(ShelfApiFactory factory) : IClassFixture<She
     public async Task Pages_and_hours_goals_are_kept_and_shown_beside_the_books_goal()
     {
         var reader = await factory.SignUpAsync("Goal Setter");
-        var year = DateTime.UtcNow.Year;
+        var year = ReaderClock.Today(null).Year;
         var saved = await (await reader.PutAsJsonAsync("/settings", new UpdateSettingsRequest(12, 5000, 100), JsonOptions)).Content.ReadFromJsonAsync<ShelfSettingsResponse>(JsonOptions);
         Assert.Equal(new ShelfSettingsResponse(12, 5000, 100), saved);
         // A request that names only the books goal leaves the others.
         await reader.PutAsJsonAsync("/settings", new UpdateSettingsRequest(10), JsonOptions);
         Assert.Equal(new ShelfSettingsResponse(10, 5000, 100), await reader.GetFromJsonAsync<ShelfSettingsResponse>("/settings", JsonOptions));
 
-        var book = await (await reader.PostAsJsonAsync("/books", new CreateBookRequest("A Long Book", "Someone", BookStatus.Finished, null, Pages: 1200, FinishedOn: DateOnly.FromDateTime(DateTime.UtcNow)), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions);
+        var book = await (await reader.PostAsJsonAsync("/books", new CreateBookRequest("A Long Book", "Someone", BookStatus.Finished, null, Pages: 1200, FinishedOn: ReaderClock.Today(null)), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions);
         for (var i = 0; i < 12; i++)
         {
             await reader.PostAsJsonAsync($"/books/{book!.Id}/reading-time", new ReadingTimeRequest(null, 300), JsonOptions);
@@ -38,7 +38,7 @@ public sealed class YearReviewTests(ShelfApiFactory factory) : IClassFixture<She
     public async Task A_year_in_books_sums_up_what_was_finished_and_what_stood_out()
     {
         var reader = await factory.SignUpAsync("Reviewing Reader");
-        var year = DateTime.UtcNow.Year;
+        var year = ReaderClock.Today(null).Year;
         async Task<BookResponse> Finish(string title, string author, int pages, string date, int? rating = null, bool loved = false, string[]? tags = null, BookFormat? format = null) =>
             (await (await reader.PostAsJsonAsync("/books", new CreateBookRequest(title, author, BookStatus.Finished, rating, Pages: pages, FinishedOn: DateOnly.Parse(date), Loved: loved, Tags: tags, Format: format), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions))!;
 

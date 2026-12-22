@@ -20,6 +20,9 @@ public sealed class AudiobookshelfTests(ShelfApiFactory factory) : IClassFixture
         Converters = { new JsonStringEnumConverter() },
     };
 
+    // The day of a moment the server tells below, where the shelf is: these readers have chosen no zone.
+    private static DateOnly Day(long at) => ReaderClock.Day(DateTimeOffset.FromUnixTimeMilliseconds(at), null);
+
     [Fact]
     public async Task A_library_comes_across_with_its_files_cover_series_and_place()
     {
@@ -80,7 +83,7 @@ public sealed class AudiobookshelfTests(ShelfApiFactory factory) : IClassFixture
 
         var moby = await client.GetFromJsonAsync<BookResponse>($"/books/{lines["li-moby"].BookId}", JsonOptions);
         Assert.Equal((BookStatus.Finished, "moby.epub"), (moby!.Status, moby.EbookFileName));
-        Assert.Equal(new DateOnly(2026, 1, 2), moby.FinishedOn);
+        Assert.Equal(Day(1767355200000), moby.FinishedOn);
 
         // A second time, everything is on the shelf already.
         var again = importer.Start(readerId, connection, AbsOptions.Place(true) with { UpdateExisting = false }, items.Take(2).ToList());
@@ -140,13 +143,13 @@ public sealed class AudiobookshelfTests(ShelfApiFactory factory) : IClassFixture
             var db = scope.ServiceProvider.GetRequiredService<Shelf.Api.Data.ShelfDb>();
             var earthsea = await db.Books.SingleAsync(book => book.Title == "A Wizard of Earthsea");
             earthseaId = earthsea.Id;
-            Assert.Equal((BookStatus.Reading, new DateOnly(2026, 1, 1), 1, 2), (earthsea.Status, earthsea.StartedOn, earthsea.AudioTrack, earthsea.AudioSeconds));
+            Assert.Equal((BookStatus.Reading, Day(1767225600000), 1, 2), (earthsea.Status, earthsea.StartedOn, earthsea.AudioTrack, earthsea.AudioSeconds));
             var marks = await db.AudioBookmarks.Where(mark => mark.BookId == earthsea.Id).OrderBy(mark => mark.Track).ToListAsync();
             Assert.Equal([(0, 3, "The shadow"), (1, 4, "Roke")], marks.Select(mark => (mark.Track, mark.Seconds, mark.Note)));
             var days = await db.ListeningDays.IgnoreQueryFilters().Where(day => day.BookId == earthsea.Id).OrderBy(day => day.Day).Select(day => new { day.Day, day.Seconds }).ToListAsync();
             Assert.Equal([(new DateOnly(2026, 1, 1), 900), (new DateOnly(2026, 1, 2), 300)], days.Select(day => (day.Day, day.Seconds)));
             var moby = await db.Books.SingleAsync(book => book.Title == "Moby-Dick");
-            Assert.Equal((BookStatus.Finished, new DateOnly(2025, 12, 20), new DateOnly(2026, 1, 2)), (moby.Status, moby.StartedOn, moby.FinishedOn));
+            Assert.Equal((BookStatus.Finished, Day(1766188800000), Day(1767355200000)), (moby.Status, moby.StartedOn, moby.FinishedOn));
             var lists = await db.Collections.Where(item => item.OwnerId == readerId).Include(item => item.Books).OrderBy(item => item.Name).ToListAsync();
             Assert.Equal(["Earthsea and the sea", "Listen next"], lists.Select(item => item.Name));
             Assert.Equal(2, lists[0].Books.Count);

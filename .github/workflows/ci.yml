@@ -56,6 +56,8 @@ jobs:
       - run: dotnet test --no-build --configuration Release
         env:
           SHELF_TEST_POSTGRES: "Host=localhost;Port=5432;Username=shelf;Password=shelf;Maximum Pool Size=4"
+          # Not UTC, as the other job is: a day counted by the wrong clock fails in the evening here.
+          TZ: America/New_York
 
   browser:
     runs-on: ubuntu-latest

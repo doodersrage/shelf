@@ -96,7 +96,7 @@ public sealed class KeepingTests(ShelfApiFactory factory) : IClassFixture<ShelfA
     public async Task A_copy_let_go_keeps_its_record_and_the_years_show_what_came_was_read_and_went()
     {
         var reader = await factory.SignUpAsync("Collector");
-        var year = DateTime.UtcNow.Year;
+        var year = ReaderClock.Today(null).Year;
         var sold = await CreateAsync(reader, new CreateBookRequest("Sold One", "Someone", BookStatus.Finished, 3, FinishedOn: new DateOnly(year, 1, 2), AcquiredOn: new DateOnly(year, 1, 1), PricePaid: 12.5m));
         await CreateAsync(reader, new CreateBookRequest("Waiting", "Someone", BookStatus.Want, null, PricePaid: 7.5m));
 
@@ -169,7 +169,7 @@ public sealed class KeepingTests(ShelfApiFactory factory) : IClassFixture<ShelfA
 
         // Started and finished again, the rule acts on the mystery alone.
         var moonstone = await CreateAsync(reader, new CreateBookRequest("The Woman in White", "Wilkie Collins", BookStatus.Reading, null, Tags: ["mystery"]));
-        var update = new UpdateBookRequest(moonstone.Title, moonstone.Author, BookStatus.Finished, 5, Tags: ["mystery"], FinishedOn: DateOnly.FromDateTime(DateTime.UtcNow));
+        var update = new UpdateBookRequest(moonstone.Title, moonstone.Author, BookStatus.Finished, 5, Tags: ["mystery"], FinishedOn: ReaderClock.Today(null));
         Assert.Equal(HttpStatusCode.OK, (await reader.PutAsJsonAsync($"/books/{moonstone.Id}", update, JsonOptions)).StatusCode);
         await WaitIdleAsync();
         Assert.Contains("done", (await Book(reader, moonstone.Id)).Tags);

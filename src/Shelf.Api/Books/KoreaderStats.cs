@@ -19,11 +19,11 @@ public static class KoreaderStats
     // KOReader counts a page for at most a few minutes; a day cannot hold more than a day.
     private const int MostADay = 24 * 60 * 60;
 
-    public sealed record BookTime(string Title, string Authors, string? Digest, IReadOnlyDictionary<DateOnly, int> Days);
+    public sealed record BookTime(string Title, string Authors, string? Digest, IReadOnlyDictionary<DateOnly, int> Days, IReadOnlyDictionary<DateOnly, int> UtcDays);
 
-    // The books in the file and the seconds read on each, by day in UTC as the shelf counts days. Null when the file is
-    // not KOReader's statistics.
-    public static IReadOnlyList<BookTime>? Read(string path)
+    // The books in the file and the seconds read on each, by day where the reader is; and by day in UTC, as they were
+    // once brought. Null when the file is not KOReader's statistics.
+    public static IReadOnlyList<BookTime>? Read(string path, string? zone)
     {
         try
         {
@@ -35,22 +35,25 @@ public static class KoreaderStats
                 FROM page_stat_data p JOIN book b ON b.id = p.id_book
                 WHERE p.duration > 0
                 """;
-            var books = new Dictionary<long, (string Title, string Authors, string? Digest, Dictionary<DateOnly, int> Days)>();
+            var books = new Dictionary<long, (string Title, string Authors, string? Digest, Dictionary<DateOnly, int> Days, Dictionary<DateOnly, int> UtcDays)>();
             using var rows = command.ExecuteReader();
             while (rows.Read())
             {
                 var id = rows.GetInt64(0);
                 if (!books.TryGetValue(id, out var book))
                 {
-                    book = (rows.IsDBNull(1) ? "" : rows.GetString(1), rows.IsDBNull(2) ? "" : rows.GetString(2), rows.IsDBNull(3) ? null : rows.GetString(3), []);
+                    book = (rows.IsDBNull(1) ? "" : rows.GetString(1), rows.IsDBNull(2) ? "" : rows.GetString(2), rows.IsDBNull(3) ? null : rows.GetString(3), [], []);
                     books[id] = book;
                 }
 
-                var day = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeSeconds(rows.GetInt64(4)).UtcDateTime);
-                book.Days[day] = Math.Min(MostADay, book.Days.GetValueOrDefault(day) + (int)Math.Min(rows.GetInt64(5), MostADay));
+                var (at, spent) = (DateTimeOffset.FromUnixTimeSeconds(rows.GetInt64(4)), (int)Math.Min(rows.GetInt64(5), MostADay));
+                foreach (var (days, day) in new[] { (book.Days, ReaderClock.Day(at, zone)), (book.UtcDays, DateOnly.FromDateTime(at.UtcDateTime)) })
+                {
+                    days[day] = Math.Min(MostADay, days.GetValueOrDefault(day) + spent);
+                }
             }
 
-            return books.Values.Select(book => new BookTime(book.Title, book.Authors, book.Digest, book.Days)).ToList();
+            return books.Values.Select(book => new BookTime(book.Title, book.Authors, book.Digest, book.Days, book.UtcDays)).ToList();
         }
         catch (SqliteException)
         {
@@ -85,6 +88,13 @@ public static class KoreaderStats
 
             matched.Add(book.Id);
             var rows = await db.ReadingDays.IgnoreQueryFilters().Where(day => day.BookId == book.Id && day.ReaderId == me).ToListAsync(cancellationToken);
+            // Time once brought under the UTC day, now counted on the day before or after: known by being just what this
+            // file holds for that day in UTC, so another device's time is left alone.
+            foreach (var row in rows.Where(row => row.DeviceSeconds > 0 && !time.Days.ContainsKey(row.Day) && time.UtcDays.GetValueOrDefault(row.Day) == row.DeviceSeconds))
+            {
+                row.DeviceSeconds = 0;
+            }
+
             foreach (var (day, spent) in time.Days)
             {
                 var row = rows.FirstOrDefault(item => item.Day == day);
@@ -122,7 +132,7 @@ public static class KoreaderStats
                 await file.CopyToAsync(copy, cancellationToken);
             }
 
-            return Read(path) is { } times ? await ImportAsync(db, times, cancellationToken) : null;
+            return Read(path, db.ReaderZone) is { } times ? await ImportAsync(db, times, cancellationToken) : null;
         }
         finally
         {

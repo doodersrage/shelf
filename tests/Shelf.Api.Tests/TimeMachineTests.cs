@@ -159,7 +159,7 @@ public sealed class TimeMachineTests(ShelfApiFactory factory) : IClassFixture<Sh
     public async Task A_loan_is_kept_after_it_ends_with_its_renewals_and_the_state_it_came_back_in()
     {
         var reader = await factory.SignUpAsync("Lending Librarian");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         var book = await CreateAsync(reader, new CreateBookRequest("Gilead", "Marilynne Robinson", BookStatus.Finished, 5,
             LoanedTo: "Ged", LoanedOn: today.AddDays(-10), DueOn: today.AddDays(4), Condition: CopyCondition.Fine));
 

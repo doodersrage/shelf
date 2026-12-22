@@ -156,7 +156,7 @@ public static class Rereads
         var sessions = await db.Sessions.AsNoTracking().Where(item => item.BookId == bookId).Select(item => item.Date).ToListAsync(cancellationToken);
         var highlights = await db.Highlights.AsNoTracking().Where(item => item.BookId == bookId).Select(item => item.NotedAt).ToListAsync(cancellationToken);
         var quotes = await db.Quotes.AsNoTracking().Where(item => item.BookId == bookId).Select(item => item.NotedAt).ToListAsync(cancellationToken);
-        return Throughs(past, book.StartedOn, book.FinishedOn, book.Rating, book.Status, sessions, highlights.Select(Day).ToList(), quotes.Select(Day).ToList());
+        return Throughs(past, book.StartedOn, book.FinishedOn, book.Rating, book.Status, sessions, highlights.Select(at => ReaderClock.Day(at, db.ReaderZone)).ToList(), quotes.Select(at => ReaderClock.Day(at, db.ReaderZone)).ToList());
     }
 
     // Each read runs from the day after the one before it ended to the day it finished; the last runs on.
@@ -253,5 +253,4 @@ public static class Rereads
         (await db.PastReads.AsNoTracking().Where(read => read.FinishedOn != null).Include(read => read.Book).ToListAsync(cancellationToken))
             .Select(read => Earlier(read.Book!, read)).ToList();
 
-    private static DateOnly Day(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
 }

@@ -44,7 +44,8 @@ public static class HouseholdCalendar
             .ToListAsync(cancellationToken);
         foreach (var meeting in meetings)
         {
-            var day = DateOnly.FromDateTime(meeting.At.UtcDateTime);
+            // The day where the club meets, which is the time shown beside it.
+            var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(meeting.At, ClubMeetings.Zone(meeting.TimeZone) ?? TimeZoneInfo.Utc).DateTime);
             if (day >= from && day <= until)
             {
                 items.Add(new CalendarItem($"meeting-{meeting.Id}", CalendarKind.Meeting, day, meeting.At,
