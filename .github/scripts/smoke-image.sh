@@ -18,6 +18,14 @@ for _ in $(seq 1 150); do
 done
 curl -fsS http://localhost:18080/alive > /dev/null
 
+# The image says which commit it is, when the build was told (EXPECT_COMMIT); Shelf shows the first twelve letters.
+version="$(curl -fsS http://localhost:18080/version)"
+echo "$version"
+if [ -n "${EXPECT_COMMIT:-}" ] && ! grep -q "\"commit\":\"${EXPECT_COMMIT:0:12}\"" <<< "$version"; then
+  echo "The image does not say it was built from $EXPECT_COMMIT." >&2
+  exit 1
+fi
+
 page="$(curl -fsS http://localhost:18080/signin)"
 assets="$(grep -oE '(src|href)="[^"#?]+\.(js|mjs|css)"' <<< "$page" | sed -E 's/^(src|href)="//; s/"$//' | sort -u)"
 grep -q 'blazor.web' <<< "$assets" || { echo "The sign-in page does not load blazor.web.js." >&2; exit 1; }

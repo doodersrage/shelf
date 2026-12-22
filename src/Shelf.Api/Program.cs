@@ -439,6 +439,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     }
 }
 
+ProxyCheck.Use(app, behindProxy, knownProxies);
 if (behindProxy)
 {
     app.UseForwardedHeaders();

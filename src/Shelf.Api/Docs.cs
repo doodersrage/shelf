@@ -66,6 +66,7 @@ public static class Docs
         ("configuration", "nightly-backups"),
         ("server", "ocr-for-scanned-pdfs"),
         ("server", "disk-space"),
+        ("server", "which-address-to-trust"),
         ("install", "updating"),
     ];
 }

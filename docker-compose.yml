@@ -12,6 +12,8 @@ services:
     environment:
       # Behind a proxy that ends HTTPS (Caddy, nginx, Traefik), trust its forwarded headers:
       # Hosting__BehindProxy: "true"
+      # Only from the proxy, at the address its requests come from; Server health says which, if this is wrong:
+      # Hosting__KnownProxies: 172.18.0.5
       # Email for password resets and reminders (Email__Host and Email__From are both needed):
       # Email__Host: smtp.example.org
       # Email__Port: "587"

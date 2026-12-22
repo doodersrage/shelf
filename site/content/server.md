@@ -47,6 +47,29 @@ The `Upgrade` lines matter: Shelf's pages keep a WebSocket open to the server.
 > [!TIP]
 > Set `Email:PublicAddress` and `Passkeys:Origin` to the address readers use, such as `https://shelf.example.org`, so links in emails and passkeys are right.
 
+### Which address to trust
+
+`Hosting:KnownProxies` is the address requests reach Shelf *from*, which isn't always the proxy's own. In Docker it depends on the networks and on how the proxy reaches Shelf: it can be the proxy's container, a network's gateway, or the server. So let Shelf say which it is:
+
+1. Set `Hosting:BehindProxy` to `true` and `Hosting:KnownProxies` to your best guess, and start Shelf.
+2. Open Shelf at its `https://` address, sign in as an admin, and look at **Server health**. If Shelf ignored the proxy, **Reverse proxy** is listed there with the address your visit came from. The log has it too, as a warning.
+3. If that address is your proxy or Docker's, put it in `Hosting:KnownProxies`, and start Shelf again.
+
+With Docker Compose:
+
+```yaml
+environment:
+  Hosting__BehindProxy: "true"
+  Hosting__KnownProxies: "172.18.0.5"   # what Server health says
+```
+
+`docker compose up -d` makes the container again with the new settings; `docker compose restart` keeps the old ones.
+
+A container's address can change when it is made again. Give the proxy a fixed one, or trust its network's range, such as `172.18.0.0/16`, which trusts every container on it. Don't trust an address that other devices also come from: if visits straight to Shelf's port show the same one, publish the port to the server alone (`127.0.0.1:8080:8080`), or not at all.
+
+> [!NOTE]
+> Anyone can send these headers, so the log may name an address that isn't your proxy. Leave that one out: ignoring it is right. A proxy that sends no `X-Forwarded-Proto` isn't noticed, so if nothing is listed and passkeys still fail, check that it does.
+
 Without a proxy, Shelf sends HSTS and redirects HTTP to HTTPS whenever it has an HTTPS port of its own.
 
 ## OCR for scanned PDFs

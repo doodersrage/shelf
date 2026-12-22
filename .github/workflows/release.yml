@@ -88,10 +88,14 @@ jobs:
         with:
           context: .
           load: true
-          build-args: VERSION=${{ steps.version.outputs.number }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.number }}
+            COMMIT=${{ github.sha }}
           tags: shelf:release
 
       - name: Start the image and load a page's scripts
+        env:
+          EXPECT_COMMIT: ${{ github.sha }}
         run: .github/scripts/smoke-image.sh shelf:release
 
       - name: Publish the image
@@ -100,7 +104,9 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          build-args: VERSION=${{ steps.version.outputs.number }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.number }}
+            COMMIT=${{ github.sha }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/shelf:${{ steps.version.outputs.number }}
             ${{ steps.latest.outputs.tag }}
