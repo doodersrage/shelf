@@ -42,7 +42,7 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
 - **M0:** complete.
 - **Findings:** every finding from the M0 audit's top five and next tier is resolved, in follow-up tasks 1–19 and the same-day follow-ups below them.
 - **Release:** **2.18.0** was released on 2026-10-28 (tag `v2.18.0` at `73f0499`). Images are `ghcr.io/doodersrage/shelf:2.18.0` and `latest`; release notes are at https://github.com/doodersrage/shelf/releases/tag/v2.18.0. Later fixes are under Unreleased in `CHANGELOG.md`.
-- **Milestones:** each M1–M6 item has a status with evidence. Of the 54 items, 39 are `[x]`, 11 are `[~]`, and 4 are `[!]`. The `[~]` and `[!]` items are the remaining work. The code review of 2026-10-28 left known defects that need a design choice before fixing, each listed under its item. Both P1s from that review are fixed: the stale book form and an older tab or device overwriting a newer reading position (2026-10-29).
+- **Milestones:** as of 2026-12-21, of the 66 M1–M6 items, 61 are `[x]`, 2 are `[~]`, and 3 are `[!]`. The two `[~]` need a real phone and a real screen reader; the three `[!]` need the owner's decision. Each item's last status says what is left.
 - **Accepted limits:** see each task. They include stale Kobo "Finished" pushes, app sessions and merges from before 2.18.0, PostgreSQL without `pg_dump` not copied offsite, restore undo, the `/alive` HEALTHCHECK, `pg_dump`'s password on its command line, and the unreachable xmldom advisory (no epubjs release fixes it; see M6 dependencies).
 
 ---
@@ -108,7 +108,8 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
   - `A_restore_drill_refuses_a_backup_without_the_database` runs on every database. It fails against the old drill code and passes with the new.
   - `Without_pg_dump_a_postgres_snapshot_says_it_holds_no_database` asserts the refusal on PostgreSQL and unchanged behavior on SQLite.
 - [x] `dotnet test -c Release` (SQLite): 402 passed, 0 failed.
-- [!] **Not verified here:** the PostgreSQL branch of the end-to-end test. No PostgreSQL server was available, and running downloaded PostgreSQL binaries was blocked. The CI `postgres` job runs it.
+- [x] **Not verified here:** the PostgreSQL branch of the end-to-end test. No PostgreSQL server was available, and running downloaded PostgreSQL binaries was blocked. The CI `postgres` job runs it.
+  - *Status 2026-12-21:* Verified. The whole server suite ran against PostgreSQL 17 with `pg_dump` 18 on the path: 524 passed, 0 failed.
 - [x] Docs: a new "On PostgreSQL" section in `backups.md` covering pg_dump, the backup failure, and restoring `shelf.sql`; `configuration.md`; and a `CHANGELOG.md` entry under Unreleased / Fixed.
 - [x] Translations: 3 new strings in es/fr/de, machine-made like the rest. One string that was no longer used was removed.
 - **Next recommended:** gap 3, Audiobookshelf-app sessions that outlive a revoked API token.
@@ -403,9 +404,12 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
 
 ### Audit and candidate tasks
 
-- [~] Walk through add/import → open → resume → switch format → highlight/note → finish → reread.
+- [x] Walk through add/import → open → resume → switch format → highlight/note → finish → reread.
   - *Status 2026-10-28:* Covered piecewise by `reading.spec`, `listening.spec`, KosyncTests, and ReadingLifeTests. Nobody did a manual end-to-end walk-through in this session.
-- [~] Verify position persistence on navigation, refresh, browser close, reconnect, and device change where supported.
+  - *Status 2026-12-21:* Automated from end to end, in Chromium and Firefox: `journey.spec` "a book is added, read, listened to, highlighted, finished, and read again…". It is a scripted walk, not a person's.
+    - **Found and fixed (P2):** a book made from its file, or wanted from Find new books or a followed author, was saved as added on 1 January of year 1, in every release checked from 1.9.0 to 2.22.2. `ShelfDb.StampNewBooks` now dates every new book. Tests: `ImportTests.Tracks_sharing_an_album…`, `FindingTests.A_followed_authors_new_books…`, and the journey.
+    - **Open, needs a decision:** books already saved with that date keep it. The true day isn't recorded, so any repair is a guess.
+- [x] Verify position persistence on navigation, refresh, browser close, reconnect, and device change where supported.
   - *Status 2026-10-28:* The offline, mini player, and resume specs pass. Browser close and device change are covered only through the sync tests.
   - *Reviewed 2026-10-28 by reading the code; the findings were checked and the fixes tested (`dotnet test`, 446 passed).*
     - Sound: the audio player saves on `pagehide` with a local copy and forward-only replay; reader time flushes on hide; KOReader sync is forward-only.
@@ -419,6 +423,7 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
       - **Fixed 2026-10-29 (P2):** EPUB and PDF page turns made while the connection is down are kept on the device (`shelf-epub-place-*`, `shelf-pdf-page-*` in localStorage) until the shelf has them; a failed live save, `pagehide`, coming back online, and opening the book again each send the waiting place to `PUT /books/{id}/place`, which moves the place forward only (now with the exact CFI and book progress for EPUBs). The reader recognises its own resent place, so it isn't taken for a move elsewhere. Tests: `A_place_read_elsewhere_only_moves_forward`, reading.spec "a page turned while the connection was down…".
       - **Fixed 2026-10-29 (P3):** Shelf's reader and player report as `kind|browser`, the browser named by the sign-in's `ReaderSession.Device` (`Positions.InBrowser`, `Positions.BrowserAsync`), so each browser has its own row. Test: `ListeningTests.Each_browser_reports_its_own_place`.
       - **Fixed 2026-10-29 (P3):** queued places carry the read number (`Rereads.ReadNumberAsync`, the count of earlier reads; `PlaceRequest.Read`, `AudioPlaceRequest.Read`, `AudioPlan.Read`), and a late place from an earlier read moves nothing (its listening still counts). Kept books refresh the number on their page (`keep.js` `noteRead`, `refreshAudio`). Test: `ListeningTests.A_place_from_before_a_reread_never_moves_the_reread`.
+  - *Status 2026-12-21:* `journey.spec` "a book closed with the browser opens at its page there and on another device…" closes the browser altogether, opens the book again, then on a second device, which reads on, and the first follows.
 - [x] Confirm how positions map between EPUB, PDF, comics, audiobook tracks, and external devices; avoid pretending incompatible positions are directly equivalent.
   - *Status 2026-10-28:* Audit: read-along when present, otherwise chapter pins with a proportional estimate (`Crossover.cs`). P3: the UI doesn't flag an estimate.
 - [x] Test conflicts between browser, KOReader, Kobo, and other enabled sync sources.
@@ -427,16 +432,23 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
   - *Status 2026-10-28:* ReadingLifeTests, plus the reread device reset (task 6). Limit: a Kobo can still send a stale "Finished".
 - [!] Check reader usability: typography, line length, themes, progress controls, table of contents, search, bookmarks, notes, highlights, dictionary/read-aloud where supported, and return-to-reading behavior.
   - *Status 2026-10-28:* Needs a person to judge. The automated specs (`reading.spec`, 13 tests) pass.
+  - *Status 2026-12-21:* Looked at in screenshots; the choice is the owner's. At the default settings on a 1280-pixel window, a line holds about 89 characters, where 45 to 75 is the usual advice, in 16-pixel Times New Roman (a book's own font, when it names one, may differ). A phone's line is comfortable. Readers can change the font, size, spacing, and width.
 - [x] Check audiobook playback across navigation, sleep timer, speed changes, track boundaries, lock-screen controls, and restored sessions where supported.
   - *Status 2026-10-28:* `listening.spec` (8 tests: speed, sleep timer, tracks, lock screen, mini player) passes in both browsers in CI.
 - [!] Audit resume/recap experiences so they help readers recover context without exposing spoilers unexpectedly.
   - *Status 2026-10-28:* Not reviewed in this session. RecapTests exist.
-- [~] Make empty, unsupported-file, corrupted-file, and failed-sync states understandable.
+  - *Status 2026-12-21:* Reviewed in the code. Text after the reader's place is never sent, a recap is only written when asked for, and a test holds that. Three smaller ways one could still give something away, for the owner to decide on:
+    - The prompts name the book and its author, so the model could draw on what it knows of a famous one. It is told not to.
+    - An introduction is summed up like any chapter, and introductions often tell the ending.
+    - In a recording, the last passage is taken whole, so up to 40 words after the place can be included.
+- [x] Make empty, unsupported-file, corrupted-file, and failed-sync states understandable.
   - *Status 2026-10-28:* Failed sync is now told (task 11); catalog outages are told (task 15).
   - *Reviewed later the same day:* an unsupported type was already refused ("Choose an EPUB, a PDF, a comic…"). A **damaged** file was not: a cut-short EPUB, a `.pdf` that isn't one, or an empty `.cbz` was saved with "The e-book is on the shelf.", and only failed in the reader (a broken PDF said nothing at all).
     - Fixed: `EbookStore.LooksWhole` checks a PDF for its `%PDF-` header and an EPUB or CBZ for a zip that opens with entries. A damaged file is deleted and refused with `EbookSaveStatus.Damaged`, and the book page says "That file looks damaged or incomplete…". Imports count it as a file that failed.
     - Tests: `BooksEndpointTests.A_damaged_ebook_is_turned_away_as_damaged`. `StorageTests` now uploads real zips.
     - Not covered: a file that opens as a zip or carries a PDF header but is damaged inside still reaches the reader, which says it could not be opened (EPUB and comics) and offers the download.
+  - *Status 2026-12-21:* Files that look whole but are damaged inside are covered by `journey.spec` "a book damaged inside says it can't be opened" (EPUB, comic, PDF, recording).
+    - **Fixed:** a PDF that couldn't be drawn said "Opening…" for ever above the message; a recording that couldn't be played said nothing; an EPUB that couldn't be opened offered no download, though the note above said it did. The upload check is unchanged, so no file that opens today is refused.
 - [x] Add browser regression tests for the most important reader and player journeys.
   - *Status 2026-10-28:* The existing specs, plus the accessibility tests for the reader panels and mini player (task 14).
 
@@ -475,10 +487,11 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
   - *Status 2026-10-28:* `backups.md` describes the reader's zip, the admin's snapshot, nightly copies, and PostgreSQL separately (tasks 2 and 16).
 - [x] Test moving a library to another Shelf instance without losing file associations or private data boundaries.
   - *Status 2026-10-28:* RestoreTests (snapshot into a fresh folder) and `A_readers_zip_brings_back_their_collections_and_past_loans`.
-- [~] Make file-missing and storage-migration states discoverable and recoverable.
+- [x] Make file-missing and storage-migration states discoverable and recoverable.
   - *Status 2026-10-28:* The FileCheck weekly sweep exists and is tested (audit). No new work.
   - *Reviewed 2026-10-28 by reading the code; the findings were checked and the fixes tested (`dotnet test`, 446 passed).* There is no storage-migration feature, so that part is not applicable. Kobo, OPDS, KOReader, and the Audiobookshelf API answer 404 for a missing file.
     - **Fixed 2026-10-29 (P2):** a missing file is called missing in the reader, with an upload link for the owner (`EpubDetailsTests.A_missing_file_is_called_missing_in_the_reader`); the Calibre import says when a listed file is missing from its folder, damaged, or too large (`CalibreTests`).
+  - *Status 2026-12-21:* **Fixed:** a recording the server has lost was told as "This book has no audiobook. Add one"; the player now says it is missing, and where to upload it again (`EpubDetailsTests.A_missing_recording_is_called_missing_in_the_player`).
 - [x] Add safeguards and tests around destructive merges, deletions, and bulk actions.
   - *Status 2026-10-28:* Trash with undo (audit); merges are reversible (task 18).
 
@@ -546,7 +559,7 @@ The user asked for what Audiobookshelf has and Shelf lacks, all of it, one at a 
 
 ### Audit and candidate tasks
 
-- [~] Verify that the reading journal correctly represents sessions, dates, rereads, reading time, audiobook time, and imported activity.
+- [x] Verify that the reading journal correctly represents sessions, dates, rereads, reading time, audiobook time, and imported activity.
   - *Status 2026-10-28:* ReadingLifeTests, YearReviewTests, InsightsTests, and the Audiobookshelf listening-history import. Not re-reviewed.
   - *Reviewed 2026-10-28 by reading the code; the findings were checked and the fixes tested (`dotnet test`, 446 passed).*
     - **Fixed:** an earlier read with no finish date counted the same sessions as the next read (P3): `ReadingLifeTests.An_earlier_read_with_no_end_ends_where_the_next_began`.
@@ -554,7 +567,8 @@ The user asked for what Audiobookshelf has and Shelf lacks, all of it, one at a 
       - **Fixed 2026-10-29 (P2, 2.21.0):** every day was a UTC day. Each reader now keeps a time zone (from the browser, or set on Account), and days, streaks, goals, finishes, loans, and the journal follow it.
       - **Fixed 2026-10-29 (P3):** the journal shows each day's reading time (`ReadingDays`, reader and KOReader) and listening time (`ListeningDays`) of a minute or more, the reader's own (`JournalKind.ReadFor`, `Listened`). Test: `ReadingLifeTests.The_journal_gathers_a_year_and_finds_words_across_years`.
       - **Checked 2026-10-29:** trashing a book keeps every reader's rows with it (`Trash.CaptureBooksAsync` reads them past the reader filters), a former borrower's highlights and listening days included, and restoring it brings them back. They go only when the owner's trash is emptied or runs out.
-- [~] Check yearly goals and summaries for consistency when records are edited, deleted, imported, or synced.
+  - *Status 2026-12-21:* Every finding above is fixed, each named test exists, and all pass (524 server tests, on SQLite and on PostgreSQL).
+- [x] Check yearly goals and summaries for consistency when records are edited, deleted, imported, or synced.
   - *Status 2026-10-28:* Covered by existing tests; not re-reviewed.
   - *Reviewed 2026-10-28 by reading the code; the findings were checked and the fixes tested (`dotnet test`, 446 passed).* Year counts agree across stats, years, the year review, and Home; trash and restore are consistent.
     - **Fixed:**
@@ -563,8 +577,14 @@ The user asked for what Audiobookshelf has and Shelf lacks, all of it, one at a 
     - **Open:**
       - **Fixed 2026-10-29 (P1):** the book form saved every field as it was when the page opened, so an old tab could undo a finish made elsewhere or count a reread twice. Now `BookFormModel.Merge` writes only what the form changed over the book as it is now; a field changed both here and elsewhere is named, and a second save keeps the form's value. The API's `PUT /books/{id}` stays a whole replacement. Tests: `BookFormMergeTests`, `library.spec` "a book's page left open…".
       - **Fixed 2026-10-29 (P2):** merging two finished entries on different days makes the earlier finish a `PastRead` of the kept book (noted as `MergeReceipt.PastReadAdded`, removed on unmerge). Test: `MergingTests.Merging_two_finishes_keeps_both_reads`.
+  - *Status 2026-12-21:* Every finding above is fixed, each named test exists, and all pass. The year-1 date (see M2's walk-through) also counted imported books as "already on the shelf when the year began"; new ones no longer are.
 - [!] Ensure charts and milestones explain their definitions and handle incomplete data gracefully.
   - *Status 2026-10-28:* Needs a person to judge.
+  - *Status 2026-12-21:* Looked at with sparse data; nothing breaks. For the owner to decide on:
+    - Unexplained: what "Pages read" counts, what makes a day darker in the year grid, and what "Loved" is.
+    - Milestones leave out books with no finish date, and page milestones leave out books with no page count, without saying so.
+    - The year grid's daily counts are only in a tooltip, out of reach by touch.
+    - "Read or listened on 1 days" needs a singular.
 - [x] Review current recommendations and “what to read next” behavior for transparency and usefulness.
   - *Status 2026-10-28:* Reviewed for privacy (task 17). Each suggestion carries its reason (`NextReason`, `Because`).
 - [x] If a meaningful gap remains, consider a **Read Next from My Library** flow that uses owned/wishlisted books and explainable reasons (for example, continuing a series, matching a saved collection, or revisiting an unfinished book).
@@ -592,14 +612,20 @@ The user asked for what Audiobookshelf has and Shelf lacks, all of it, one at a 
 - [~] Test narrow phones, tablets, desktop, landscape orientation, touch targets, and virtual keyboard interactions.
   - *Status 2026-10-28:* Phone-width accessibility audit (task 14) and the phone specs in `getting-around.spec`. Tablet, landscape, and virtual keyboard not tested.
   - *Status 2026-10-29:* `getting-around.spec` checks the main pages fit a tablet (820×1180) and a phone on its side (844×390) with no sideways scrolling. The virtual keyboard still needs a real device.
+  - *Status 2026-12-21:* `touch.spec` checks nine pages on a phone for controls smaller than 24×24 (WCAG 2.2, 2.5.8), and that a highlight's note stays in view when the window shrinks as Android's keyboard makes it.
+    - **Left, needs a phone:** an iPhone's keyboard, which covers the page rather than resizing it.
 - [x] Verify PWA installation and offline behavior against documented capabilities; distinguish cached app shell from genuinely available offline books/audio.
   - *Status 2026-10-28:* `offline.spec` (kept book, kept audiobook, offline highlights) runs in CI. Install itself is a browser action, not tested.
 - [x] Test offline progress, queued actions if supported, conflict resolution, and recovery after reconnection.
   - *Status 2026-10-28:* `offline.spec`, plus the forward-only replay rule (task 8).
 - [~] Check keyboard-only navigation, visible focus, semantic headings, form labels, dialog behavior, contrast, reduced motion, and screen-reader announcements.
   - *Status 2026-10-28:* axe (WCAG 2.1 AA) on about 85 states in both themes (task 14), plus keyboard specs. No screen-reader testing with a real assistive technology.
-- [~] Verify reader/player controls and critical workflows do not rely on hover.
+  - *Status 2026-12-21:* `touch.spec` works the reader and the player from the keyboard alone, fails on any stop where the focus can't be seen, and checks that nothing moves when less motion is asked for.
+    - **Left, needs a person:** listening with a real screen reader (NVDA, VoiceOver, or TalkBack).
+- [x] Verify reader/player controls and critical workflows do not rely on hover.
   - *Status 2026-10-28:* Phone-width (touch) audits pass. No explicit hover-only check.
+  - *Status 2026-12-21:* `touch.spec` works both by touch alone, and fails if any `:hover` rule shows or hides something. All 27 hover rules only change colour or underline.
+    - **Fixed:** how books left, on Your library's future, was only in a tooltip; it is now in the table. The year grid on Insights still keeps each day's count in a tooltip; see the charts item below in M4.
 - [x] Review English, Spanish, French, and German coverage; check pluralization, date/time/number formatting, overflow, and fallback behavior.
   - *Status 2026-10-28:* TranslationTests enforce key parity and placeholders; es/fr/de pages are audited with `lang` checked (task 14).
 - [x] Ensure new user-facing text follows the existing localization system.
@@ -628,10 +654,14 @@ The user asked for what Audiobookshelf has and Shelf lacks, all of it, one at a 
 
 ### Audit and candidate tasks
 
-- [~] Test clean Docker installation on supported architectures and documented volume/permission configurations.
+- [x] Test clean Docker installation on supported architectures and documented volume/permission configurations.
   - *Status 2026-10-28:* CI builds and smoke-tests amd64 and arm64 on every push; 2.18.0 was published and its image smoke-tested by `release.yml`. Volume and permission setups were not tested by hand.
-- [~] Test upgrades from supported previous versions with persistent data.
+  - *Status 2026-12-21:* `.github/scripts/data-folder.sh` starts the image with a named volume, `PUID`/`PGID` changed on it, a folder of root's with `PUID`/`PGID`, a folder with `--user`, one mounted `:ro`, and one `--user` can't write to. All six do as the install guide says. CI's `docker` job runs it (amd64).
+- [x] Test upgrades from supported previous versions with persistent data.
   - *Status 2026-10-28:* `UpgradeTests` covers one migration step on SQLite. A multi-version upgrade on PostgreSQL wasn't tested.
+  - *Status 2026-12-21:* `.github/scripts/upgrade-image.py` runs a published release, keeps data in it over HTTP, then starts the new image on the same volume, twice. Books, an e-book, a highlight, a quote, and a reading session all came through.
+    - SQLite from 1.0.0, 1.9.0, 2.0.0, 2.7.0, 2.13.0, 2.18.0, and 2.22.2; PostgreSQL 17 from 1.9.0 (the first with it), 2.0.0, 2.13.0, 2.18.0, and 2.22.2. CI's `docker` job runs 1.0.0 on SQLite and 1.9.0 on PostgreSQL.
+    - The documentation names no oldest supported version; 1.0.0 works.
 - [x] Verify startup diagnostics, health checks, graceful shutdown, database locking/error handling, and useful logs.
   - *Status 2026-10-28:* Server health reviewed (audit). Later the same day: the Docker HEALTHCHECK uses `/health` (app plus database), so a lost database shows unhealthy.
   - *Shutdown and SQLite locking reviewed later the same day, on the 50,000-book scratch library:*
