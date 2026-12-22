@@ -751,6 +751,11 @@ button.quiet {
     color: var(--color-ink);
 }
 
+/* One that sends a form too: it would turn the primary's solid green under its own dark words. */
+button[type=submit].quiet:hover {
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
 button.danger, button[type=submit].danger {
     background: transparent;
     border-color: var(--color-danger);
