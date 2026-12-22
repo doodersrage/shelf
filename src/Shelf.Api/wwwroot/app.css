@@ -4235,14 +4235,21 @@ blockquote mark {
 }
 
 /* Insights: a year of days, the favourites, and milestones on the way. */
+/* Too wide for most screens: read from the right, it opens at this week, with the months before a scroll away. */
+.year-scroll {
+    direction: rtl;
+    overflow-x: auto;
+    padding-bottom: var(--space-2);
+}
+
 .year-grid {
+    direction: ltr;
     display: grid;
     grid-auto-flow: column;
     grid-template-rows: repeat(7, 0.8rem);
     grid-auto-columns: 0.8rem;
     gap: 3px;
-    overflow-x: auto;
-    padding-bottom: var(--space-2);
+    width: max-content;
 }
 
 .day {

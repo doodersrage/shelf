@@ -73,7 +73,7 @@ public static class History
         nameof(Book.Review), nameof(Book.StartedOn), nameof(Book.FinishedOn), nameof(Book.Translator), nameof(Book.Narrator),
         nameof(Book.OriginalTitle), nameof(Book.Inscription), nameof(Book.RecommendedBy), nameof(Book.PreviousOwners), nameof(Book.Signed),
         nameof(Book.Condition), nameof(Book.Acquisition), nameof(Book.AcquiredOn), nameof(Book.PricePaid), nameof(Book.LeftOn), nameof(Book.LeftHow),
-        nameof(Book.LeftTo), nameof(Book.SoldFor), nameof(Book.HeldUntil), nameof(Book.HoldNote), nameof(Book.HomeLocation),
+        nameof(Book.LeftTo), nameof(Book.SoldFor), nameof(Book.HeldUntil), nameof(Book.HoldNote), nameof(Book.HomeLocation), nameof(Book.AddedAt),
     ];
 
     private static readonly HashSet<string> Kept = [.. Fields];
@@ -213,6 +213,7 @@ public static class History
             BookFormat format => BookRules.FormatLabel(format),
             bool yes => yes ? T("yes") : T("no"),
             DateOnly date => date.Medium(),
+            DateTimeOffset at => at.Year > 1 ? at.Medium() : null,
             _ => value.ToString(),
         };
     }
@@ -257,6 +258,7 @@ public static class History
         nameof(Book.HeldUntil) => T("Held until"),
         nameof(Book.HoldNote) => T("Held for"),
         nameof(Book.HomeLocation) => T("Usual place"),
+        nameof(Book.AddedAt) => T("Date added"),
         BookChange.Tag => T("Tag"),
         BookChange.Added => T("Added"),
         _ => field,

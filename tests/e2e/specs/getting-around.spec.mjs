@@ -100,6 +100,24 @@ test("the compact table holds every book, drawing only those in view, with the c
   noProblems(page);
 });
 
+test("Insights shows today in the year's days on a phone, and lists each day read", async ({ browser }) => {
+  const page = await signUp(browser, unique("Dayreader"), { viewport: { width: 390, height: 844 } });
+  const book = await createBook(page, { title: "A Day's Reading", author: "Someone", status: "Reading", pages: 300 });
+  await page.request.post(`/books/${book.id}/sessions`, { data: { fromPage: 1, toPage: 21 } });
+  await page.goto("/stats");
+  await ready(page);
+  await expect(page.getByText("Read or listened on 1 day in the last year.")).toBeVisible();
+  const today = page.locator(".year-grid .day.l2");
+  await expect(today).toHaveCount(1);
+  expect(await page.locator(".year-scroll").evaluate((box) => {
+    const [seen, day] = [box.getBoundingClientRect(), box.querySelector(".day.l2").getBoundingClientRect()];
+    return box.scrollLeft === 0 && day.left >= seen.left && day.right <= seen.right + 1;
+  })).toBe(true);
+  await page.getByText("Day by day").click();
+  await expect(page.locator("details li", { hasText: "20 pages" })).toBeVisible();
+  noProblems(page);
+});
+
 // A tablet upright and a phone on its side: every main page fits the width, with nothing to scroll sideways.
 for (const [label, viewport] of [["a tablet", { width: 820, height: 1180 }], ["a phone on its side", { width: 844, height: 390 }]]) {
   test(`the main pages fit ${label}`, async ({ browser }) => {
