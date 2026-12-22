@@ -671,9 +671,11 @@ public sealed class FeatureTests(ShelfApiFactory factory) : IClassFixture<ShelfA
     {
         var phone = await factory.SignUpAsync("Careful Reader");
         var start = await (await phone.PostAsync("/account/two-factor/start", null)).Content.ReadFromJsonAsync<TwoFactorStart>(JsonOptions);
-        string Now() => TwoFactor.Code(start!.Secret, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30);
+        // One half-minute's code throughout: asked for again, a new one could have come round.
+        var step = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
+        var used = TwoFactor.Code(start!.Secret, step);
         Assert.Equal(HttpStatusCode.BadRequest, (await phone.PostAsJsonAsync("/account/two-factor/confirm", new TwoFactorCodeRequest("000000"), JsonOptions)).StatusCode);
-        var confirmed = await phone.PostAsJsonAsync("/account/two-factor/confirm", new TwoFactorCodeRequest(Now()), JsonOptions);
+        var confirmed = await phone.PostAsJsonAsync("/account/two-factor/confirm", new TwoFactorCodeRequest(used), JsonOptions);
         var recovery = (await confirmed.Content.ReadFromJsonAsync<RecoveryCodes>(JsonOptions))!.Codes;
         Assert.Equal(10, recovery.Length);
 
@@ -693,8 +695,8 @@ public sealed class FeatureTests(ShelfApiFactory factory) : IClassFixture<ShelfA
         }
 
         // The code that turned it on is taken already: each code works once. The authenticator's next one goes in.
-        Assert.Contains("problem=CodeWrong", (await ShelfApiFactory.PostFormAsync(laptop, "/signin/code", "/account/signin/code", new() { ["code"] = Now() })).Headers.Location?.OriginalString);
-        var next = TwoFactor.Code(start!.Secret, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30 + 1);
+        Assert.Contains("problem=CodeWrong", (await ShelfApiFactory.PostFormAsync(laptop, "/signin/code", "/account/signin/code", new() { ["code"] = used })).Headers.Location?.OriginalString);
+        var next = TwoFactor.Code(start!.Secret, step + 1);
         var right = await ShelfApiFactory.PostFormAsync(laptop, "/signin/code", "/account/signin/code", new() { ["code"] = next });
         Assert.Equal("/", right.Headers.Location?.OriginalString);
         var again = factory.CreateClient(new() { AllowAutoRedirect = false });
