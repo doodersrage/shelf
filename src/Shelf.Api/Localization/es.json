@@ -3571,6 +3571,8 @@
   "Kind": "Tipo",
   "This book's e-book file is missing from the server, so it can't be opened.": "Falta el archivo del libro electrónico en el servidor, así que no se puede abrir.",
   "Upload it again": "Volver a subirlo",
+  "This book's recording is missing from the server, so it can't be played.": "Falta la grabación de este libro en el servidor, así que no se puede reproducir.",
+  "The recording could not be played. Its file may be damaged, or the connection lost.": "No se ha podido reproducir la grabación. Puede que el archivo esté dañado o que se haya perdido la conexión.",
   "Ask its owner to upload it again.": "Pide a su dueño que lo vuelva a subir.",
   "Its {0} file looks damaged or cut short.": "Su archivo {0} parece dañado o incompleto.",
   "Its {0} file is larger than the shelf takes.": "Su archivo {0} es más grande de lo que admite la estantería.",

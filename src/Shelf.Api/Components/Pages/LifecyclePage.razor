@@ -51,7 +51,14 @@ else
                         <th scope="row"><a href="/years/@year.Year">@year.Year</a></th>
                         <td>@year.Came.ToString("N0")</td>
                         <td>@year.Finished.ToString("N0")</td>
-                        <td title="@string.Join(", ", year.LeftHow.Select(pair => $"{Lifecycle.DepartureLabel(pair.Key)}: {pair.Value}"))">@year.Left.ToString("N0")</td>
+                        <td>
+                            @year.Left.ToString("N0")
+                            @if (year.Left > 0)
+                            {
+                                @* In the cell rather than its title, which only a mouse can bring up. *@
+                                <span class="hint">@string.Join(", ", year.LeftHow.Select(pair => $"{Lifecycle.DepartureLabel(pair.Key)}: {pair.Value}"))</span>
+                            }
+                        </td>
                         <td>@year.OwnedAtEnd.ToString("N0")</td>
                         @if (report.Priced > 0 || report.Got > 0)
                         {

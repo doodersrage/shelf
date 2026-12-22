@@ -42,7 +42,13 @@ npx playwright install chromium   # or set CHROMIUM_PATH to a Chromium already i
 npx playwright test
 ```
 
-CI runs both on every push and pull request, along with a check that the vendored front-end files match their pinned versions and a Docker build.
+CI runs both on every push and pull request, along with a check that the vendored front-end files match their pinned versions and a Docker build. Two scripts check a built image, and need only Docker and Python:
+
+```bash
+docker build -t shelf:ci .
+.github/scripts/data-folder.sh shelf:ci                               # /data as a volume, a folder, with PUID, and read-only
+.github/scripts/upgrade-image.py shelf:ci 1.0.0 2.18.0 1.9.0:postgres # shelves made by old releases, brought up to this one
+```
 
 ## Changing the database
 

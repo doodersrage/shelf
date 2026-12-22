@@ -7,6 +7,14 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 ### Changed
 
 - **Backups sent to S3-compatible storage use AWSSDK.S3 4.1.** Nothing needs setting up again.
+- **The barcode reader reads more QR and PDF417 codes**, with ZXing's latest fixes.
+
+### Fixed
+
+- **A book added from its file is dated the day it was added.** Books made from files, and those wanted from **Find new books** or a followed author, were dated the year 1: last under **Recently added**, and counted as already on the shelf when the year began. Books added before this keep the date they have.
+- **A recording missing from the server is called missing**, with a link to upload it again, where the player said the book had no audiobook. One that can't be played says so, where the Play button did nothing.
+- **A PDF that can't be opened no longer says "Opening…" for ever**, and an EPUB that can't be opened offers its file to download.
+- **How books left your shelf is written in the table** on **Your library's future**, where it was in a tooltip that touch and the keyboard couldn't reach.
 
 ## [2.22.2] - 2026-12-21
 
