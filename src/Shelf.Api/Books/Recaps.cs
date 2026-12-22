@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Shelf.Api.Data;
@@ -81,8 +82,18 @@ public sealed class AnthropicWriter(HttpClient http, IConfiguration configuratio
 
 // "Previously in this book": what has happened up to the reader's place, and nothing after it. Each part before the
 // place is summed up from its own text and kept; the recap is written from those and the latest passage read.
-public sealed class Recaps(IRecapWriter writer, EbookStore ebooks, IConfiguration configuration)
+public sealed partial class Recaps(IRecapWriter writer, EbookStore ebooks, IConfiguration configuration)
 {
+    // A part about the book rather than of it, by what the EPUB calls it or by its title. "Prologue" is the story's own,
+    // and so may a Spanish "Prólogo" be, so neither is taken for one.
+    public static bool IsAboutTheBook(string title, string html) => AboutTitle().IsMatch(title) || AboutType().IsMatch(html);
+
+    [GeneratedRegex(@"^\W*(introduction|foreword|preface|afterword|introducción|prefacio|avant-propos|préface|postface|einleitung|einführung|vorwort|nachwort)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AboutTitle();
+
+    [GeneratedRegex(@"<(body|section)\b[^>]*\bepub:type\s*=\s*[""'][^""']*\b(introduction|foreword|preface|afterword)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AboutType();
+
     // A part's text is cut to this many characters before it is sent: about 15,000 words.
     public const int MostPartCharacters = 90_000;
     private const int LatestCharacters = 4_000;
@@ -125,15 +136,20 @@ public sealed class Recaps(IRecapWriter writer, EbookStore ebooks, IConfiguratio
                 return (null, T("This audiobook has no transcript yet to recap from."));
             }
 
+            // A passage is a few dozen words: the one being heard is left out until it has all been said, which is when
+            // the next begins (or, for the last of them, a minute on).
             var ordered = spoken.OrderBy(text => text.Start).ToList();
-            parts = ordered.Where(text => text.Start <= seconds).GroupBy(text => (int)(text.Start / 600)).OrderBy(group => group.Key).Select(group => string.Join(' ', group.Select(text => text.Text))).ToList();
+            parts = ordered.Where((text, index) => (index + 1 < ordered.Count ? ordered[index + 1].Start : text.Start + 60) <= seconds).GroupBy(text => (int)(text.Start / 600)).OrderBy(group => group.Key).Select(group => string.Join(' ', group.Select(text => text.Text))).ToList();
             (source, upTo, within) = (book.AudioStoredName!, Math.Max(0, parts.Count - 1), 1);
         }
         else if (ebooks.OpenPath(book.EbookStoredName) is { } epub && EbookStore.IsEpub(book.EbookStoredName))
         {
             var count = EpubFile.Chapters(epub)?.Count ?? 0;
             upTo = Math.Clamp(request.Chapter ?? 0, 0, Math.Max(0, count - 1));
-            parts = Enumerable.Range(0, upTo + 1).Select(index => EpubFile.ChapterHtml(epub, index, "") is { } html ? Search.PlainText(html) : "").ToList();
+            // An introduction often tells how the book ends: it is summed up for no one, though a reader still in it is
+            // reminded of the passage they stopped at.
+            var titles = EpubFile.Chapters(epub) ?? [];
+            parts = Enumerable.Range(0, upTo + 1).Select(index => EpubFile.ChapterHtml(epub, index, "") is { } html && (index == upTo || !IsAboutTheBook(titles[index].Title, html)) ? Search.PlainText(html) : "").ToList();
             (source, within) = (book.EbookStoredName!, Math.Clamp(request.At ?? 0, 0, 1));
         }
         else
