@@ -3602,5 +3602,11 @@
   "Its {0} file looks damaged or cut short.": "Son fichier {0} semble endommagé ou incomplet.",
   "Its {0} file is larger than the shelf takes.": "Son fichier {0} dépasse la taille acceptée.",
   "There's no room left in your storage for it.": "Il ne reste plus de place dans votre stockage pour lui.",
-  "Its {0} file is missing from the Calibre folder, so it came without a file.": "Son fichier {0} manque dans le dossier Calibre, il est donc arrivé sans fichier."
+  "Its {0} file is missing from the Calibre folder, so it came without a file.": "Son fichier {0} manque dans le dossier Calibre, il est donc arrivé sans fichier.",
+  "Reverse proxy": "Proxy inverse",
+  "You opened Shelf over HTTPS, but it took the visit for plain HTTP, as it ignored what your proxy said. Sign-in cookies aren't kept to HTTPS, passkeys may fail, and the limit on sign-in attempts can't tell visitors apart.": "Vous avez ouvert Shelf en HTTPS, mais il a pris la visite pour du simple HTTP, car il a ignoré ce que disait votre proxy. Les cookies de connexion ne sont pas réservés à HTTPS, les clés d'accès peuvent échouer, et la limite des tentatives de connexion ne distingue pas les visiteurs.",
+  "This visit reached Shelf from {0}. If that is your proxy, set Hosting:BehindProxy to true and Hosting:KnownProxies to {0}, then restart Shelf.": "Cette visite est arrivée à Shelf depuis {0}. Si c'est votre proxy, mettez Hosting:BehindProxy à true et Hosting:KnownProxies à {0}, puis redémarrez Shelf.",
+  "This visit reached Shelf from {0}, which isn't in Hosting:KnownProxies. If that is your proxy, add it there, then restart Shelf.": "Cette visite est arrivée à Shelf depuis {0}, qui n'est pas dans Hosting:KnownProxies. Si c'est votre proxy, ajoutez-le, puis redémarrez Shelf.",
+  "Shelf is ignoring your proxy, and takes visits over HTTPS for plain HTTP.": "Shelf ignore votre proxy et prend les visites en HTTPS pour du simple HTTP.",
+  "See how to fix it": "Voir comment y remédier"
 }

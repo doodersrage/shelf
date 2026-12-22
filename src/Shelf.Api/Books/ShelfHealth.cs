@@ -41,7 +41,8 @@ public sealed class ShelfHealth(
     ReleaseWatch releases,
     IConfiguration configuration)
 {
-    public async Task<HealthReport> ReportAsync(ShelfDb db, CancellationToken cancellationToken = default)
+    // proxy: what was wrong with the way the admin's own visit came, which only a page being looked at can say.
+    public async Task<HealthReport> ReportAsync(ShelfDb db, CancellationToken cancellationToken = default, ProxyTrouble? proxy = null)
     {
         var items = new List<HealthItem>();
         var now = DateTimeOffset.UtcNow;
@@ -149,6 +150,16 @@ public sealed class ShelfHealth(
         items.Add(new HealthItem(T("Background work"), T("Events"), events.Idle ? HealthState.Good : HealthState.Look,
             events.Idle ? T("Notifications, webhooks, and rules are all caught up.") : T("Notifications, webhooks, and rules are still being sent.")));
 
+        // How this visit came in.
+        if (proxy is not null)
+        {
+            items.Add(new HealthItem(T("Connections"), T("Reverse proxy"), HealthState.Wrong,
+                T("You opened Shelf over HTTPS, but it took the visit for plain HTTP, as it ignored what your proxy said. Sign-in cookies aren't kept to HTTPS, passkeys may fail, and the limit on sign-in attempts can't tell visitors apart."),
+                proxy.BehindProxy
+                    ? T("This visit reached Shelf from {0}, which isn't in Hosting:KnownProxies. If that is your proxy, add it there, then restart Shelf.", proxy.Address)
+                    : T("This visit reached Shelf from {0}. If that is your proxy, set Hosting:BehindProxy to true and Hosting:KnownProxies to {0}, then restart Shelf.", proxy.Address)));
+        }
+
         // What Shelf talks to.
         var hooks = await db.Webhooks.IgnoreQueryFilters().AsNoTracking().Select(hook => new { hook.Enabled, hook.Failures, hook.LastStatus, hook.Url }).ToListAsync(cancellationToken);
         var failing = hooks.Where(hook => hook.Failures > 0).ToList();
@@ -216,6 +227,7 @@ public sealed class ShelfHealth(
             [T("Copies elsewhere")] = new("configuration", "nightly-backups"),
             [T("Stored files")] = new("backups", "checking-files"),
             [T("Disk space")] = new("server", "disk-space"),
+            [T("Reverse proxy")] = new("server", "which-address-to-trust"),
             [T("Email")] = new("configuration", "email"),
             [T("Turnstile")] = new("configuration", "cloudflare-turnstile"),
             [T("Reading scanned pages")] = new("server", "ocr-for-scanned-pdfs"),

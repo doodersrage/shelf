@@ -61,6 +61,23 @@ test("every page passes an accessibility audit in both themes", async ({ browser
     }
   }
 
+  // Behind a proxy Shelf doesn't trust, an admin is told on the admin page and on Server health. Only the first reader
+  // on the shelf is an admin: this one, in the first browser to run.
+  if ((await (await page.request.get("/admin/health")).text()).includes("Nightly backups")) {
+    await page.setExtraHTTPHeaders({ "X-Forwarded-Proto": "https" });
+    for (const scheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/admin", { waitUntil: "networkidle" });
+      await expect(page.getByText("Shelf is ignoring your proxy")).toBeVisible();
+      failures.push(...(await audit(page, `${scheme} /admin with its proxy ignored`)));
+      await page.getByRole("link", { name: "See how to fix it" }).click();
+      await expect(page.getByText("This visit reached Shelf from")).toBeVisible();
+      failures.push(...(await audit(page, `${scheme} /admin/health with its proxy ignored`)));
+      await page.screenshot({ path: test.info().outputPath(`proxy-${scheme}.png`) });
+    }
+    await page.setExtraHTTPHeaders({});
+  }
+
   expect(failures, failures.join("\n")).toEqual([]);
 });
 
@@ -197,6 +214,8 @@ test("a few old highlights come round on Home, are chosen for one at a time, and
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(section.locator("blockquote")).toHaveCount(3);
+    // With the pointer over a quiet button that sends a form, which must stay readable.
+    await section.getByRole("button", { name: "Keep it coming" }).first().hover();
     failures.push(...(await audit(page, `${scheme} Home highlights`)));
   }
 

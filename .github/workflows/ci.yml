@@ -131,11 +131,14 @@ jobs:
           context: .
           push: false
           load: true
+          build-args: COMMIT=${{ github.sha }}
           tags: shelf:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
       # Building is not enough: a missing blazor.web.js only shows in a running image.
       - name: Start the image and load a page's scripts
+        env:
+          EXPECT_COMMIT: ${{ github.sha }}
         run: .github/scripts/smoke-image.sh shelf:ci
       - name: Start it with /data given in each way the install guide describes
         run: .github/scripts/data-folder.sh shelf:ci
@@ -154,6 +157,7 @@ jobs:
           platforms: linux/arm64
           push: false
           load: true
+          build-args: COMMIT=${{ github.sha }}
           tags: shelf:ci-arm64
           cache-from: type=gha
       - name: Start the arm64 image and load a page's scripts

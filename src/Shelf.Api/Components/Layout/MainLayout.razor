@@ -79,6 +79,14 @@ else
                 </div>
             }
 
+            @* On the admin page: Server health, which names it itself, says what to do. *@
+            @if (isAdmin && new Uri(Navigation.Uri).AbsolutePath == "/admin" && ProxyCheck.Find(Http) is not null)
+            {
+                <p class="notice" role="status">
+                    <span>@T("Shelf is ignoring your proxy, and takes visits over HTTPS for plain HTTP.") <a href="/admin/health">@T("See how to fix it")</a></span>
+                </p>
+            }
+
             @* Home names each of these itself, under Needs you. *@
             @if (reminders is { Any: true } due && new Uri(Navigation.Uri).AbsolutePath != "/")
             {
@@ -169,6 +177,9 @@ else
 
     [CascadingParameter]
     private Task<AuthenticationState>? Authentication { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? Http { get; set; }
 
     // A plain open book of spines: the wordmark's only ornament.
     private static readonly RenderFragment Mark = @<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">

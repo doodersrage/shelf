@@ -4,6 +4,15 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+
+- **Server health says when your reverse proxy is being ignored**, with the address your visit came from and the setting to change, and the admin page points to it. A wrong `Hosting:KnownProxies`, or `Hosting:BehindProxy` left off, showed nowhere, while cookies weren't kept to HTTPS and passkeys failed. The log says it too. Who is trusted hasn't changed. The documentation has a new part on finding the address, in Docker above all.
+
+### Fixed
+
+- **Quiet buttons that send a form can be read with the pointer over them**, such as **Keep it coming** on Home, **Follow**, and **Not now**: they turned dark green under dark words.
+- **The Docker image says which commit it was built from**, at `/version` and beside the version in the menu, where it had none.
+
 ## [2.24.0] - 2026-12-22
 
 ### Added

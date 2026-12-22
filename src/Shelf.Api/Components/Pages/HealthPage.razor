@@ -98,6 +98,9 @@ else if (report is not null)
 }
 
 @code {
+    [CascadingParameter]
+    private HttpContext? Http { get; set; }
+
     private bool allowed;
     private HealthReport? report;
 
@@ -107,7 +110,7 @@ else if (report is not null)
     {
         await using var db = await DbFactory.CreateDbContextAsync();
         allowed = await ReaderRules.IsAdminAsync(db, db.ReaderId);
-        report = allowed ? await Health.ReportAsync(db) : null;
+        report = allowed ? await Health.ReportAsync(db, proxy: ProxyCheck.Find(Http)) : null;
     }
 
     private async Task CheckRelease()
