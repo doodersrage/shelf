@@ -135,6 +135,11 @@ jobs:
       # Building is not enough: a missing blazor.web.js only shows in a running image.
       - name: Start the image and load a page's scripts
         run: .github/scripts/smoke-image.sh shelf:ci
+      - name: Start it with /data given in each way the install guide describes
+        run: .github/scripts/data-folder.sh shelf:ci
+      # The oldest release, and the first with PostgreSQL, each with books in it, brought up to this one.
+      - name: Upgrade shelves made by old releases
+        run: .github/scripts/upgrade-image.py shelf:ci 1.0.0 1.9.0:postgres
       - name: The image's log
         if: failure()
         run: cat smoke.log || true
