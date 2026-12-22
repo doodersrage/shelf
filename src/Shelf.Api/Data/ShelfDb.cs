@@ -23,7 +23,7 @@ public class ShelfDb : DbContext
         _events = events;
         SavingChanges += (_, _) =>
         {
-            StampOwners();
+            StampNewBooks();
             History.Note(this);
             LoanHistory.Note(this);
             NoteEvents();
@@ -1117,16 +1117,17 @@ public class ShelfDb : DbContext
         });
     }
 
-    private void StampOwners()
+    // A new book is its reader's, and was added now unless what made it says when, as a backup does.
+    private void StampNewBooks()
     {
-        if (ReaderId == 0)
+        foreach (var entry in ChangeTracker.Entries<Book>().Where(entry => entry.State == EntityState.Added))
         {
-            return;
-        }
+            if (entry.Entity.AddedAt == default)
+            {
+                entry.Entity.AddedAt = DateTimeOffset.UtcNow;
+            }
 
-        foreach (var entry in ChangeTracker.Entries<Book>())
-        {
-            if (entry.State == EntityState.Added && entry.Entity.OwnerId is null)
+            if (ReaderId != 0 && entry.Entity.OwnerId is null)
             {
                 entry.Entity.OwnerId = ReaderId;
             }

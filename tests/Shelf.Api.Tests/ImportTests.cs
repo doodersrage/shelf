@@ -91,6 +91,7 @@ public sealed class ImportTests(ShelfApiFactory factory) : IClassFixture<ShelfAp
         Assert.Equal("Ursula K. Le Guin", earthsea!.Author);
         Assert.Equal("2 tracks", earthsea.AudioFileName);
         Assert.Equal(BookFormat.Audiobook, earthsea.Format);
+        Assert.InRange(earthsea.AddedAt, DateTimeOffset.UtcNow.AddMinutes(-10), DateTimeOffset.UtcNow.AddMinutes(1));
         Assert.Contains(results, result => result.Title == "A Single Story");
 
         // Without tags, the file name is the title and the author is left to fill in.

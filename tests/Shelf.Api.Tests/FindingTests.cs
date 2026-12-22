@@ -52,6 +52,7 @@ public sealed class FindingTests(ShelfApiFactory factory) : IClassFixture<ShelfA
         var book = Assert.Single(wanted!, item => item.Title == "The Newest One");
         Assert.Equal("9780000000026", book.Isbn);
         Assert.Equal(220, book.Pages);
+        Assert.InRange(book.AddedAt, DateTimeOffset.UtcNow.AddMinutes(-10), DateTimeOffset.UtcNow.AddMinutes(1));
         Assert.DoesNotContain(wanted!, item => item.Title is "An Old One" or "Not Hers");
         using (var scope = factory.Services.CreateScope())
         {
