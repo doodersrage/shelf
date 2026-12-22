@@ -4,6 +4,8 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-12-22
+
 ### Added
 
 - **From your highlights, on Home**: three highlights or quotes you kept, from different books where there are enough, and other ones each day. For each, **Keep it coming** (again in a month), **Less often** (in about six), or **Don't show it again**. Only your own, once you've kept ten; not those of the last two weeks, nor from books you're reading. **Arrange Home** moves it or hides it.
@@ -899,7 +901,8 @@ The first versioned release.
 - A design system with light and dark themes, self-hosted fonts, an app icon, and a web app manifest.
 - CI on every push, and releases published from version tags.
 
-[Unreleased]: https://github.com/doodersrage/shelf/compare/v2.23.0...HEAD
+[Unreleased]: https://github.com/doodersrage/shelf/compare/v2.24.0...HEAD
+[2.24.0]: https://github.com/doodersrage/shelf/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/doodersrage/shelf/compare/v2.22.2...v2.23.0
 [2.22.2]: https://github.com/doodersrage/shelf/compare/v2.22.1...v2.22.2
 [2.22.1]: https://github.com/doodersrage/shelf/compare/v2.22.0...v2.22.1
