@@ -8,10 +8,14 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 - **Backups sent to S3-compatible storage use AWSSDK.S3 4.1.** Nothing needs setting up again.
 - **The barcode reader reads more QR and PDF417 codes**, with ZXing's latest fixes.
+- **The e-book reader starts with a narrower column**, about 70 characters a line, which is easier on the eyes than the 90 it had on a wide screen. A reader who has changed any text setting keeps the width they have; **Reading width** has the others.
+- **Insights says what it counts**: what goes into pages read, loved books, milestones (and how many finished books have no date to count by), and how dark a day is. **Day by day** lists the days, which were only in tooltips.
 
 ### Fixed
 
-- **A book added from its file is dated the day it was added.** Books made from files, and those wanted from **Find new books** or a followed author, were dated the year 1: last under **Recently added**, and counted as already on the shelf when the year began. Books added before this keep the date they have.
+- **A book added from its file is dated the day it was added.** Books made from files, and those wanted from **Find new books** or a followed author, were dated the year 1: last under **Recently added**, and counted as already on the shelf when the year began. For books added before this, **Tidy up** shows the likeliest day for each, from its file or the book added before it, and puts them in when you choose; it can be undone.
+- **Previously in this book leaves out introductions**, forewords, and afterwords, which often tell the ending; and in a recording it stops at the last passage heard whole, where it could run up to 40 words past your place.
+- **The year of days on Insights opens at this week.** On most screens the newest days were out of sight, a scroll away.
 - **A recording missing from the server is called missing**, with a link to upload it again, where the player said the book had no audiobook. One that can't be played says so, where the Play button did nothing.
 - **A PDF that can't be opened no longer says "Opening…" for ever**, and an EPUB that can't be opened offers its file to download.
 - **How books left your shelf is written in the table** on **Your library's future**, where it was in a tooltip that touch and the keyboard couldn't reach.

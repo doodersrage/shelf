@@ -42,7 +42,7 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
 - **M0:** complete.
 - **Findings:** every finding from the M0 audit's top five and next tier is resolved, in follow-up tasks 1–19 and the same-day follow-ups below them.
 - **Release:** **2.18.0** was released on 2026-10-28 (tag `v2.18.0` at `73f0499`). Images are `ghcr.io/doodersrage/shelf:2.18.0` and `latest`; release notes are at https://github.com/doodersrage/shelf/releases/tag/v2.18.0. Later fixes are under Unreleased in `CHANGELOG.md`.
-- **Milestones:** as of 2026-12-21, of the 66 M1–M6 items, 61 are `[x]`, 2 are `[~]`, and 3 are `[!]`. The two `[~]` need a real phone and a real screen reader; the three `[!]` need the owner's decision. Each item's last status says what is left.
+- **Milestones:** as of 2026-12-21, of the 66 M1–M6 items, 64 are `[x]` and 2 are `[~]`. The two need a real phone and a real screen reader. Each item's last status says what is left.
 - **Accepted limits:** see each task. They include stale Kobo "Finished" pushes, app sessions and merges from before 2.18.0, PostgreSQL without `pg_dump` not copied offsite, restore undo, the `/alive` HEALTHCHECK, `pg_dump`'s password on its command line, and the unreachable xmldom advisory (no epubjs release fixes it; see M6 dependencies).
 
 ---
@@ -408,7 +408,7 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
   - *Status 2026-10-28:* Covered piecewise by `reading.spec`, `listening.spec`, KosyncTests, and ReadingLifeTests. Nobody did a manual end-to-end walk-through in this session.
   - *Status 2026-12-21:* Automated from end to end, in Chromium and Firefox: `journey.spec` "a book is added, read, listened to, highlighted, finished, and read again…". It is a scripted walk, not a person's.
     - **Found and fixed (P2):** a book made from its file, or wanted from Find new books or a followed author, was saved as added on 1 January of year 1, in every release checked from 1.9.0 to 2.22.2. `ShelfDb.StampNewBooks` now dates every new book. Tests: `ImportTests.Tracks_sharing_an_album…`, `FindingTests.A_followed_authors_new_books…`, and the journey.
-    - **Open, needs a decision:** books already saved with that date keep it. The true day isn't recorded, so any repair is a guess.
+    - **Decided by the owner and done:** Tidy up lists books saved with that date, each with its likeliest day (its stored file's, else the book before it), and puts them in when asked, undoably (`Tidy.UndatedAsync`; `TidyTests.Books_saved_without_the_day_they_were_added…`).
 - [x] Verify position persistence on navigation, refresh, browser close, reconnect, and device change where supported.
   - *Status 2026-10-28:* The offline, mini player, and resume specs pass. Browser close and device change are covered only through the sync tests.
   - *Reviewed 2026-10-28 by reading the code; the findings were checked and the fixes tested (`dotnet test`, 446 passed).*
@@ -430,17 +430,19 @@ In the 2026-10-28 status pass over M1–M6, `[~]` means partly verified, with wh
   - *Status 2026-10-28:* Tasks 5–8 with tests.
 - [x] Verify reading status and completion dates when a reader rereads a book.
   - *Status 2026-10-28:* ReadingLifeTests, plus the reread device reset (task 6). Limit: a Kobo can still send a stale "Finished".
-- [!] Check reader usability: typography, line length, themes, progress controls, table of contents, search, bookmarks, notes, highlights, dictionary/read-aloud where supported, and return-to-reading behavior.
+- [x] Check reader usability: typography, line length, themes, progress controls, table of contents, search, bookmarks, notes, highlights, dictionary/read-aloud where supported, and return-to-reading behavior.
   - *Status 2026-10-28:* Needs a person to judge. The automated specs (`reading.spec`, 13 tests) pass.
   - *Status 2026-12-21:* Looked at in screenshots; the choice is the owner's. At the default settings on a 1280-pixel window, a line holds about 89 characters, where 45 to 75 is the usual advice, in 16-pixel Times New Roman (a book's own font, when it names one, may differ). A phone's line is comfortable. Readers can change the font, size, spacing, and width.
+  - *Decided by the owner and done, 2026-12-21:* the default column is 30em, not 38em: 72 characters a line where it was 89, measured in the reader. Saved settings are kept.
 - [x] Check audiobook playback across navigation, sleep timer, speed changes, track boundaries, lock-screen controls, and restored sessions where supported.
   - *Status 2026-10-28:* `listening.spec` (8 tests: speed, sleep timer, tracks, lock screen, mini player) passes in both browsers in CI.
-- [!] Audit resume/recap experiences so they help readers recover context without exposing spoilers unexpectedly.
+- [x] Audit resume/recap experiences so they help readers recover context without exposing spoilers unexpectedly.
   - *Status 2026-10-28:* Not reviewed in this session. RecapTests exist.
   - *Status 2026-12-21:* Reviewed in the code. Text after the reader's place is never sent, a recap is only written when asked for, and a test holds that. Three smaller ways one could still give something away, for the owner to decide on:
     - The prompts name the book and its author, so the model could draw on what it knows of a famous one. It is told not to.
     - An introduction is summed up like any chapter, and introductions often tell the ending.
     - In a recording, the last passage is taken whole, so up to 40 words after the place can be included.
+  - *Decided by the owner and done, 2026-12-21:* introductions, forewords, and afterwords are left out (`Recaps.IsAboutTheBook`), and a recording's passage counts only once it has all been heard. That the model is told the title is accepted, and said in the docs. A transcript can't tell a spoken introduction from the story, so that remains. Tests: `RecapTests`.
 - [x] Make empty, unsupported-file, corrupted-file, and failed-sync states understandable.
   - *Status 2026-10-28:* Failed sync is now told (task 11); catalog outages are told (task 15).
   - *Reviewed later the same day:* an unsupported type was already refused ("Choose an EPUB, a PDF, a comic…"). A **damaged** file was not: a cut-short EPUB, a `.pdf` that isn't one, or an empty `.cbz` was saved with "The e-book is on the shelf.", and only failed in the reader (a broken PDF said nothing at all).
@@ -578,13 +580,14 @@ The user asked for what Audiobookshelf has and Shelf lacks, all of it, one at a 
       - **Fixed 2026-10-29 (P1):** the book form saved every field as it was when the page opened, so an old tab could undo a finish made elsewhere or count a reread twice. Now `BookFormModel.Merge` writes only what the form changed over the book as it is now; a field changed both here and elsewhere is named, and a second save keeps the form's value. The API's `PUT /books/{id}` stays a whole replacement. Tests: `BookFormMergeTests`, `library.spec` "a book's page left open…".
       - **Fixed 2026-10-29 (P2):** merging two finished entries on different days makes the earlier finish a `PastRead` of the kept book (noted as `MergeReceipt.PastReadAdded`, removed on unmerge). Test: `MergingTests.Merging_two_finishes_keeps_both_reads`.
   - *Status 2026-12-21:* Every finding above is fixed, each named test exists, and all pass. The year-1 date (see M2's walk-through) also counted imported books as "already on the shelf when the year began"; new ones no longer are.
-- [!] Ensure charts and milestones explain their definitions and handle incomplete data gracefully.
+- [x] Ensure charts and milestones explain their definitions and handle incomplete data gracefully.
   - *Status 2026-10-28:* Needs a person to judge.
   - *Status 2026-12-21:* Looked at with sparse data; nothing breaks. For the owner to decide on:
     - Unexplained: what "Pages read" counts, what makes a day darker in the year grid, and what "Loved" is.
     - Milestones leave out books with no finish date, and page milestones leave out books with no page count, without saying so.
     - The year grid's daily counts are only in a tooltip, out of reach by touch.
     - "Read or listened on 1 days" needs a singular.
+  - *Decided by the owner and done, 2026-12-21:* each figure named above is explained, finished books with no date are counted out loud, the days are listed under **Day by day**, and the singular is right. **Also fixed:** the year grid opened at last year's end, with the newest days out of sight. Test: `getting-around.spec` "Insights shows today…".
 - [x] Review current recommendations and “what to read next” behavior for transparency and usefulness.
   - *Status 2026-10-28:* Reviewed for privacy (task 17). Each suggestion carries its reason (`NextReason`, `Because`).
 - [x] If a meaningful gap remains, consider a **Read Next from My Library** flow that uses owned/wishlisted books and explainable reasons (for example, continuing a series, matching a saved collection, or revisiting an unfinished book).

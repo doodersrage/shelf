@@ -34,7 +34,7 @@ Your place is kept to the word, as an EPUB CFI, every time you turn a page, so t
 - **Text size**, a step at a time with **A−** and **A+**, from 85% to 200%;
 - **Typeface**: the book's own, a serif, or a sans serif;
 - **Line spacing**: snug, comfortable, or airy;
-- **Reading width**: narrow, medium, or wide;
+- **Reading width**: narrow (where a new reader starts, about 70 characters a line), medium, or wide;
 - **Layout**: **Pages** (where a new reader starts) or **Scroll**, the book as one long page.
 
 Your settings are kept for you, so every book opens the same way. A book's own styles are kept where they don't fight these. Nothing in a book can run: before a chapter is shown, its scripts, event handlers, `javascript:` links, forms, and embedded frames are taken out, and it carries a policy that refuses any script the cleaning might miss, so an EPUB can never act on your shelf.
@@ -89,7 +89,7 @@ In an EPUB or a PDF, **Read aloud** speaks the chapter or page with your browser
 
 ## Previously in this book
 
-Coming back to a book after a while, open **Previously in this book** above the reader for a short recap: who is who, what has happened, and where you stopped. It covers the book up to your place and nothing after it: each chapter before yours is summed up from its own text, and the recap is written from those summaries and the last passage you read, so there's nothing later in the book it could give away. In the player, an audiobook with a [transcript](audiobooks.md#read-along) gets one too, up to the player's place.
+Coming back to a book after a while, open **Previously in this book** above the reader for a short recap: who is who, what has happened, and where you stopped. It covers the book up to your place and nothing after it: each chapter before yours is summed up from its own text, and the recap is written from those summaries and the last passage you read, so there's nothing later in the book it could give away. Introductions, forewords, and afterwords, told by their titles or by the EPUB, are left out, since they often tell the ending. The model is told the book's title and author, and told to use only what it is given; of a famous book it may know more. In the player, an audiobook with a [transcript](audiobooks.md#read-along) gets one too, up to the player's place.
 
 Recaps are written by a language model: Anthropic's Claude, with a key an admin sets (`Recap:ApiKey`). The text of the chapters you've read goes to Anthropic to be summed up. The chapter summaries are kept, so a book's chapters are each sent once, and coming back again costs one short request. A recap can get things wrong, as the panel says. Without a key, the panel isn't shown.
 

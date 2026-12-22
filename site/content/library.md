@@ -188,6 +188,8 @@ Under **Your copies**, **Tidy up** puts a shelf brought in from files and other 
 - **Formats that may not last**: files in formats few programs will open in years to come (Mobipocket, Kindle's own, `.lit`, a comic in RAR, Audible's `.aax`) or locked by the shop they came from, each with what would last better.
 - **Publishers written more than one way**: "Penguin Books", "Penguin", and "PENGUIN BOOKS LTD" are one publisher; choose the spelling to keep.
 
+- **Books with no date added**: an older version of Shelf saved books made from files without the day they were added. If you have any, each is listed with its likeliest day, from when its file was saved or, failing that, from the book added before it. **Use these dates** puts them in.
+
 Every change made here, details filled in included, can be undone at once under [Trash & undo](#trash-and-undo).
 
 ## Your collection over time
