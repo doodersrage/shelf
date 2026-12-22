@@ -19,6 +19,16 @@ public static class ReaderClock
 
     public static DateTimeOffset Local(DateTimeOffset moment, string? id) => TimeZoneInfo.ConvertTime(moment, Zone(id));
 
+    // The day a moment fell on, where the reader is.
+    public static DateOnly Day(DateTimeOffset moment, string? id) => DateOnly.FromDateTime(Local(moment, id).DateTime);
+
+    // The moment a reader's own clock showed a time, as a device writes it that knows no zone.
+    public static DateTimeOffset Moment(DateTime wall, string? id)
+    {
+        var local = DateTime.SpecifyKind(wall, DateTimeKind.Unspecified);
+        return new DateTimeOffset(local, Zone(id).GetUtcOffset(local));
+    }
+
     // Every zone a reader can choose, by its IANA name.
     public static IReadOnlyList<string> Zones { get; } = [.. TimeZoneInfo.GetSystemTimeZones().Select(zone => zone.HasIanaId ? zone.Id : TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, out var iana) ? iana : zone.Id).Distinct().Order(StringComparer.Ordinal)];
 }

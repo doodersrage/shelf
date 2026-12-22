@@ -57,7 +57,8 @@ public static partial class KindleClippings
     }
 
     public static Task<KindleImport> ImportAsync(ShelfDb db, EbookStore store, string text, CancellationToken cancellationToken) =>
-        ImportAsync(db, store, Parse(text), Say("Brought highlights from a Kindle"), cancellationToken);
+        // A Kindle writes its own clock's time and no zone: the reader's, most likely.
+        ImportAsync(db, store, Parse(text).Select(clipping => clipping with { AddedAt = clipping.AddedAt is { } at ? ReaderClock.Moment(at.DateTime, db.ReaderZone).ToUniversalTime() : null }), Say("Brought highlights from a Kindle"), cancellationToken);
 
     // Highlights from elsewhere, onto the books they are from: in an EPUB's chapter where the words are found there,
     // or as quotes. Each only once, however often it comes.

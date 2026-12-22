@@ -114,7 +114,7 @@ public static class Journal
     // The years with anything in them, latest first, and this year always.
     public static async Task<int[]> YearsAsync(ShelfDb db, CancellationToken cancellationToken = default)
     {
-        var years = new HashSet<int> { DateTime.UtcNow.Year };
+        var years = new HashSet<int> { db.Today.Year };
         years.UnionWith(await db.JournalEntries.AsNoTracking().Select(entry => entry.Date.Year).Distinct().ToListAsync(cancellationToken));
         years.UnionWith(await db.Sessions.AsNoTracking().Select(session => session.Date.Year).Distinct().ToListAsync(cancellationToken));
         years.UnionWith(await db.Books.AsNoTracking().Where(book => book.FinishedOn != null).Select(book => book.FinishedOn!.Value.Year).Distinct().ToListAsync(cancellationToken));
@@ -129,7 +129,7 @@ public static class Journal
     public static async Task<JournalItem[]> YearAsync(ShelfDb db, int year, CancellationToken cancellationToken = default)
     {
         var (from, to) = (new DateOnly(year, 1, 1), new DateOnly(year, 12, 31));
-        var (start, end) = (new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+        var (start, end) = (ReaderClock.Moment(from.ToDateTime(TimeOnly.MinValue), db.ReaderZone), ReaderClock.Moment(to.AddDays(1).ToDateTime(TimeOnly.MinValue), db.ReaderZone));
         var items = new List<JournalItem>();
 
         var entries = await db.JournalEntries.AsNoTracking().Where(entry => entry.Date >= from && entry.Date <= to)
@@ -167,11 +167,11 @@ public static class Journal
         items.AddRange((await db.Highlights.AsNoTracking()
             .Select(mark => new { mark.NotedAt, mark.BookId, mark.Book!.Title, mark.Text, mark.Note }).ToListAsync(cancellationToken))
             .Where(mark => mark.NotedAt >= start && mark.NotedAt < end)
-            .Select(mark => new JournalItem(Day(mark.NotedAt), JournalKind.Highlight, mark.BookId, mark.Title, mark.Text, mark.Note)));
+            .Select(mark => new JournalItem(ReaderClock.Day(mark.NotedAt, db.ReaderZone), JournalKind.Highlight, mark.BookId, mark.Title, mark.Text, mark.Note)));
         items.AddRange((await db.Quotes.AsNoTracking()
             .Select(quote => new { quote.NotedAt, quote.BookId, quote.Book!.Title, quote.Text, quote.Page }).ToListAsync(cancellationToken))
             .Where(quote => quote.NotedAt >= start && quote.NotedAt < end)
-            .Select(quote => new JournalItem(Day(quote.NotedAt), JournalKind.Quote, quote.BookId, quote.Title, quote.Text, quote.Page is int page ? T("page {0}", page) : null)));
+            .Select(quote => new JournalItem(ReaderClock.Day(quote.NotedAt, db.ReaderZone), JournalKind.Quote, quote.BookId, quote.Title, quote.Text, quote.Page is int page ? T("page {0}", page) : null)));
 
         return [.. Ordered(items)];
     }
@@ -195,11 +195,11 @@ public static class Journal
         items.AddRange((await db.Highlights.AsNoTracking().Where(mark => mark.Text.ToLower().Contains(term) || (mark.Note != null && mark.Note.ToLower().Contains(term)))
             .OrderByDescending(mark => mark.Id).Take(MaxFound)
             .Select(mark => new { mark.NotedAt, mark.BookId, mark.Book!.Title, mark.Text, mark.Note }).ToListAsync(cancellationToken))
-            .Select(mark => new JournalItem(Day(mark.NotedAt), JournalKind.Highlight, mark.BookId, mark.Title, mark.Text, mark.Note)));
+            .Select(mark => new JournalItem(ReaderClock.Day(mark.NotedAt, db.ReaderZone), JournalKind.Highlight, mark.BookId, mark.Title, mark.Text, mark.Note)));
         items.AddRange((await db.Quotes.AsNoTracking().Where(quote => quote.Text.ToLower().Contains(term))
             .OrderByDescending(quote => quote.Id).Take(MaxFound)
             .Select(quote => new { quote.NotedAt, quote.BookId, quote.Book!.Title, quote.Text, quote.Page }).ToListAsync(cancellationToken))
-            .Select(quote => new JournalItem(Day(quote.NotedAt), JournalKind.Quote, quote.BookId, quote.Title, quote.Text, quote.Page is int page ? T("page {0}", page) : null)));
+            .Select(quote => new JournalItem(ReaderClock.Day(quote.NotedAt, db.ReaderZone), JournalKind.Quote, quote.BookId, quote.Title, quote.Text, quote.Page is int page ? T("page {0}", page) : null)));
         return [.. Ordered(items).Take(MaxFound)];
     }
 
@@ -280,5 +280,4 @@ public static class Journal
             : await (anyOpen ? db.Books.IgnoreQueryFilters() : db.Books).AsNoTracking().Where(book => wanted.Contains(book.Id)).ToDictionaryAsync(book => book.Id, book => book.Title, cancellationToken);
     }
 
-    private static DateOnly Day(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
 }
