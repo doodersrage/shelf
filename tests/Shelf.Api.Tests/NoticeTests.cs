@@ -174,7 +174,7 @@ public sealed class NoticeTests(ShelfApiFactory factory) : IClassFixture<ShelfAp
         }
 
         var book = (await (await owner.PostAsJsonAsync("/books", new CreateBookRequest("Overdue", "Someone", BookStatus.Finished, null), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions))!;
-        await owner.PostAsJsonAsync($"/books/{book.Id}/lend", new LendRequest(friendId, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-2)), JsonOptions);
+        await owner.PostAsJsonAsync($"/books/{book.Id}/lend", new LendRequest(friendId, ReaderClock.Today(null).AddDays(-2)), JsonOptions);
 
         Assert.True(await notices.RemindDueAsync(CancellationToken.None) >= 1);
         var told = Assert.Single(factory.Channels.Sent, sent => sent.Address == "https://ntfy.sh/due-owner");

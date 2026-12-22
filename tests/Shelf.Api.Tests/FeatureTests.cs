@@ -441,7 +441,7 @@ public sealed class FeatureTests(ShelfApiFactory factory) : IClassFixture<ShelfA
         var borrowerId = await factory.ReaderIdAsync("Reminded Reader");
         await borrower.PutAsJsonAsync("/account/email", new EmailSettingsRequest("reminded@example.org", true), JsonOptions);
         var book = await CreateAsync(new CreateBookRequest("Long Overdue Book", "Someone", BookStatus.Want, null));
-        await _client.PostAsJsonAsync($"/books/{book.Id}/lend", new LendRequest(borrowerId, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3)), JsonOptions);
+        await _client.PostAsJsonAsync($"/books/{book.Id}/lend", new LendRequest(borrowerId, ReaderClock.Today(null).AddDays(-3)), JsonOptions);
 
         var notices = factory.Services.GetRequiredService<Notices>();
         await notices.RemindDueAsync(CancellationToken.None);
@@ -467,7 +467,7 @@ public sealed class FeatureTests(ShelfApiFactory factory) : IClassFixture<ShelfA
         }
 
         var book = await CreateAsync(new CreateBookRequest("Libro Atrasado", "Alguien", BookStatus.Want, null));
-        await _client.PostAsJsonAsync($"/books/{book.Id}/lend", new LendRequest(readerId, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3)), JsonOptions);
+        await _client.PostAsJsonAsync($"/books/{book.Id}/lend", new LendRequest(readerId, ReaderClock.Today(null).AddDays(-3)), JsonOptions);
         // The loan's own notice is sent in the background; it is let go first, so the last mail is the reminder.
         var events = factory.Services.GetRequiredService<ShelfEvents>();
         for (var i = 0; i < 100 && !events.Idle; i++)

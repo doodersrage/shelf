@@ -131,7 +131,7 @@ public sealed class ShelfLifeTests(ShelfApiFactory factory) : IClassFixture<Shel
         var reader = await factory.SignUpAsync("Calendar Keeper");
         var friend = await factory.SignUpAsync("Calendar Friend");
         var friendId = await factory.ReaderIdAsync("Calendar Friend");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         var lent = await CreateAsync(reader, new CreateBookRequest("Lent Book", "A. Writer", BookStatus.Finished, null, LoanedTo: "Kim", LoanedOn: today, DueOn: today.AddDays(7)));
         var mine = await CreateAsync(reader, new CreateBookRequest("To Lend", "A. Writer", BookStatus.Finished, null));
         await reader.PostAsJsonAsync($"/books/{mine.Id}/lend", new LendRequest(friendId, today.AddDays(10)), JsonOptions);
@@ -217,7 +217,7 @@ public sealed class ShelfLifeTests(ShelfApiFactory factory) : IClassFixture<Shel
         Assert.Equal(("today", "adverb"), (Assert.Single(words).Meaning, words[0].Note));
 
         var knew = (await (await reader.PostAsJsonAsync($"/books/words/{kept.Id}/review", new ReviewRequest(true), JsonOptions)).Content.ReadFromJsonAsync<WordView>(JsonOptions))!;
-        Assert.Equal((1, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2)), (knew.Box, knew.DueOn));
+        Assert.Equal((1, ReaderClock.Today(null).AddDays(2)), (knew.Box, knew.DueOn));
         Assert.Empty((await reader.GetFromJsonAsync<WordView[]>("/books/words?due=true", JsonOptions))!);
         var missed = (await (await reader.PostAsJsonAsync($"/books/words/{kept.Id}/review", new ReviewRequest(false), JsonOptions)).Content.ReadFromJsonAsync<WordView>(JsonOptions))!;
         Assert.Equal(0, missed.Box);

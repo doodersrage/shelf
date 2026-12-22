@@ -29,7 +29,7 @@ public sealed class WelcomeAndCardTests(ShelfApiFactory factory) : IClassFixture
     public async Task The_year_becomes_a_picture_with_its_numbers_and_books()
     {
         var reader = await factory.SignUpAsync("Card Reader");
-        var year = DateTime.UtcNow.Year;
+        var year = ReaderClock.Today(null).Year;
         await reader.PostAsJsonAsync("/books", new CreateBookRequest("The Dispossessed", "Ursula K. Le Guin", BookStatus.Finished, 5, Pages: 387, FinishedOn: new DateOnly(year, 2, 3)), JsonOptions);
         await reader.PostAsJsonAsync("/books", new CreateBookRequest("A Very Long Title That Goes On and On Without Any Cover At All", "Someone", BookStatus.Finished, null, Pages: 120, FinishedOn: new DateOnly(year, 3, 4)), JsonOptions);
 
@@ -53,7 +53,7 @@ public sealed class WelcomeAndCardTests(ShelfApiFactory factory) : IClassFixture
         var picture = Png("on this machine");
         using var server = new CoverServer(_ => (picture, false));
         var reader = await factory.SignUpAsync("Card Prober");
-        var year = DateTime.UtcNow.Year;
+        var year = ReaderClock.Today(null).Year;
         await reader.PostAsJsonAsync("/books", new CreateBookRequest("Inside Job", "Someone", BookStatus.Finished, null, CoverUrl: server.Address, FinishedOn: new DateOnly(year, 1, 2)), JsonOptions);
 
         var response = await reader.GetAsync($"/books/years/{year}/card.svg");
@@ -82,7 +82,7 @@ public sealed class WelcomeAndCardTests(ShelfApiFactory factory) : IClassFixture
 
         var reader = app.CreateClient();
         await ShelfApiFactory.PostFormAsync(reader, "/signup", "/account/signup", new() { ["name"] = "Local Card Reader", ["email"] = ShelfApiFactory.EmailOf("Local Card Reader"), ["password"] = ShelfApiFactory.Password, ["confirm"] = ShelfApiFactory.Password });
-        var year = DateTime.UtcNow.Year;
+        var year = ReaderClock.Today(null).Year;
         foreach (var (title, path) in new[] { ("Picture", "/picture"), ("Text", "/text"), ("Huge", "/huge") })
         {
             await reader.PostAsJsonAsync("/books", new CreateBookRequest(title, "Someone", BookStatus.Finished, null, CoverUrl: server.Address + path.TrimStart('/'), FinishedOn: new DateOnly(year, 1, 2)), JsonOptions);

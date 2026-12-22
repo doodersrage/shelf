@@ -22,7 +22,7 @@ test("every page passes an accessibility audit in both themes", async ({ browser
   await upload(page, book.id, "ebook", "moby.epub", "application/epub+zip");
   await upload(page, book.id, "audio", "chapters.m4b", "audio/mp4");
   await page.request.post(`/books/${book.id}/quotes`, { data: { text: "Call me Ishmael.", page: 1 } });
-  const year = new Date().getUTCFullYear();
+  const year = new Date().getFullYear();
   const walden = await createBook(page, { title: "Walden", author: "Henry David Thoreau", status: "Finished", pages: 352, rating: 5, loved: true, finishedOn: `${year}-01-15`, tags: ["nature"] });
   const club = await (await page.request.post("/books/clubs", { data: { name: "Sea readers" } })).json();
   await page.request.post(`/books/clubs/${club.id}/books`, { data: { bookId: book.id } });

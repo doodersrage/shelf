@@ -66,7 +66,7 @@ public sealed class ListeningTests(ShelfApiFactory factory) : IClassFixture<Shel
     {
         var listener = await factory.SignUpAsync("Late Phone Listener");
         var book = await WithAudioAsync(listener, "Heard Offline");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         async Task<(int?, int?)> PlaceAsync()
         {
             var place = (await listener.GetFromJsonAsync<PlaceResponse>($"/books/{book.Id}/place", JsonOptions))!;
@@ -94,7 +94,7 @@ public sealed class ListeningTests(ShelfApiFactory factory) : IClassFixture<Shel
     {
         var listener = await factory.SignUpAsync("Stale Tab Listener");
         var book = await WithAudioAsync(listener, "Heard in Two Rooms");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         async Task<(int?, int?)> PlaceAsync()
         {
             var place = (await listener.GetFromJsonAsync<PlaceResponse>($"/books/{book.Id}/place", JsonOptions))!;
@@ -142,7 +142,7 @@ public sealed class ListeningTests(ShelfApiFactory factory) : IClassFixture<Shel
         var owner = await factory.SignUpAsync("Listening Owner");
         var borrower = await factory.SignUpAsync("Listening Borrower");
         var book = await WithAudioAsync(owner, "Heard Aloud");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
 
         await owner.PutAsJsonAsync($"/books/{book.Id}/audio/place", new AudioPlaceRequest(0, 30, 15, today), JsonOptions);
         await owner.PutAsJsonAsync($"/books/{book.Id}/audio/place", new AudioPlaceRequest(0, 45, 15, today), JsonOptions);
@@ -174,7 +174,7 @@ public sealed class ListeningTests(ShelfApiFactory factory) : IClassFixture<Shel
     {
         var reader = await factory.SignUpAsync("Offline Listener");
         var book = await WithAudioAsync(reader, "Heard on a Train");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
 
         // An afternoon with no connection, sent the next day: up to a day's worth, from the last month.
         Assert.Equal(HttpStatusCode.NoContent, (await reader.PostAsJsonAsync($"/books/{book.Id}/audio/listened", new ListenedRequest(today.AddDays(-3), 2 * 60 * 60), JsonOptions)).StatusCode);
@@ -190,7 +190,7 @@ public sealed class ListeningTests(ShelfApiFactory factory) : IClassFixture<Shel
     {
         var reader = await factory.SignUpAsync("Timed Reader");
         var book = await (await reader.PostAsJsonAsync("/books", new CreateBookRequest("Read Slowly", "Someone", BookStatus.Reading, null), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
 
         Assert.Equal(HttpStatusCode.NoContent, (await reader.PostAsJsonAsync($"/books/{book!.Id}/reading-time", new ReadingTimeRequest(today, 60), JsonOptions)).StatusCode);
         // More than five minutes at once is not believed.
@@ -218,7 +218,7 @@ public sealed class ListeningTests(ShelfApiFactory factory) : IClassFixture<Shel
         Assert.True(first!.Marked);
         var finished = await owner.GetFromJsonAsync<BookResponse>($"/books/{book.Id}", JsonOptions);
         Assert.Equal(BookStatus.Finished, finished!.Status);
-        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), finished.FinishedOn);
+        Assert.Equal(ReaderClock.Today(null), finished.FinishedOn);
         Assert.False((await (await owner.PostAsync($"/books/{book.Id}/audio/finished", null)).Content.ReadFromJsonAsync<FinishedResponse>(JsonOptions))!.Marked);
 
         Assert.False((await (await borrower.PostAsync($"/books/{lent.Id}/audio/finished", null)).Content.ReadFromJsonAsync<FinishedResponse>(JsonOptions))!.Marked);

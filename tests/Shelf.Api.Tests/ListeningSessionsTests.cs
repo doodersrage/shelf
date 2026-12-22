@@ -21,7 +21,7 @@ public sealed class ListeningSessionsTests(ShelfApiFactory factory) : IClassFixt
             await listener.PostAsync($"/books/{book.Id}/audio", content);
         }
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ReaderClock.Today(null);
         async Task SayAsync(string agent, double seconds, double listened, bool replayed = false)
         {
             using var request = new HttpRequestMessage(HttpMethod.Put, $"/books/{book.Id}/audio/place") { Content = JsonContent.Create(new AudioPlaceRequest(0, seconds, listened, today, Replayed: replayed), options: JsonOptions) };
