@@ -313,9 +313,11 @@
       .catch(() => {});
   }
 
+  // The file is gone, damaged, or out of reach: said on the player, rather than a Play button that does nothing.
   audio.addEventListener("error", () => {
     switching = false;
     wantPlay = false;
+    note = "failed";
     render();
   });
 

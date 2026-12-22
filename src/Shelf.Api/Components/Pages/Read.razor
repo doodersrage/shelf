@@ -69,7 +69,7 @@ else if (book is not null)
         {
             <div class="reader-nav">
                 <button type="button" @onclick="() => ShowPdfPage(pdfIndex - 1)" disabled="@(pdfIndex <= 0)">@T("Previous")</button>
-                <span class="hint" aria-live="polite">@(pdfPages == 0 ? T("Opening…") : T("Page {0} of {1}", pdfIndex + 1, pdfPages))</span>
+                <span class="hint" aria-live="polite">@(pdfPages > 0 ? T("Page {0} of {1}", pdfIndex + 1, pdfPages) : pdfFailed ? "" : T("Opening…"))</span>
                 <button type="button" @onclick="() => ShowPdfPage(pdfIndex + 1)" disabled="@(pdfPages == 0 || pdfIndex >= pdfPages - 1)">@T("Next")</button>
                 <label>
                     @T("Text size")
@@ -100,7 +100,7 @@ else if (book is not null)
         {
             @if (comicPages == 0)
             {
-                <p>@T("This comic could not be opened.") <a href="/books/@book.Id/ebook/file">@T("Download the file")</a></p>
+                <p class="validation-message" role="alert">@T("This comic could not be opened.") <a href="/books/@book.Id/ebook/file">@T("Download the file")</a></p>
             }
             else
             {
@@ -130,7 +130,7 @@ else if (book is not null)
         }
         else if (chapters is null)
         {
-            <p>@T("This EPUB could not be opened.")</p>
+            <p class="validation-message" role="alert">@T("This EPUB could not be opened.")@if (mayDownload) { <text> <a href="/books/@book.Id/ebook/file">@T("Download the file")</a></text> }</p>
         }
         else if (chapters.Count == 0)
         {

@@ -204,6 +204,28 @@ public sealed class EpubDetailsTests(ShelfApiFactory factory) : IClassFixture<Sh
         Assert.Contains($"/library/{book.Id}#files", page);
     }
 
+    [Fact]
+    public async Task A_missing_recording_is_called_missing_in_the_player()
+    {
+        var reader = await factory.SignUpAsync("Lost Recording Reader");
+        var book = (await (await reader.PostAsJsonAsync("/books", new CreateBookRequest("Mislaid Aloud", "Someone", BookStatus.Reading, null), JsonOptions)).Content.ReadFromJsonAsync<BookResponse>(JsonOptions))!;
+        Assert.Contains("This book has no audiobook.", await reader.GetStringAsync($"/library/{book.Id}/listen"));
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Shelf.Api.Data.ShelfDb>();
+            var stored = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(
+                Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.IgnoreQueryFilters(db.Books), item => item.Id == book.Id);
+            stored.AudioStoredName = $"{Guid.NewGuid():N}";
+            await db.SaveChangesAsync();
+        }
+
+        var page = System.Net.WebUtility.HtmlDecode(await reader.GetStringAsync($"/library/{book.Id}/listen"));
+        Assert.Contains("recording is missing from the server", page);
+        Assert.Contains($"/library/{book.Id}#files", page);
+        Assert.DoesNotContain("This book has no audiobook.", page);
+    }
+
     private sealed class Answers(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(answer(request));

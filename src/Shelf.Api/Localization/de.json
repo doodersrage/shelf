@@ -3571,6 +3571,8 @@
   "Kind": "Art",
   "This book's e-book file is missing from the server, so it can't be opened.": "Die E-Book-Datei dieses Buchs fehlt auf dem Server und kann daher nicht geöffnet werden.",
   "Upload it again": "Erneut hochladen",
+  "This book's recording is missing from the server, so it can't be played.": "Die Aufnahme dieses Buchs fehlt auf dem Server und kann daher nicht abgespielt werden.",
+  "The recording could not be played. Its file may be damaged, or the connection lost.": "Die Aufnahme konnte nicht abgespielt werden. Vielleicht ist die Datei beschädigt oder die Verbindung unterbrochen.",
   "Ask its owner to upload it again.": "Bitten Sie den Besitzer, es erneut hochzuladen.",
   "Its {0} file looks damaged or cut short.": "Seine {0}-Datei scheint beschädigt oder unvollständig.",
   "Its {0} file is larger than the shelf takes.": "Seine {0}-Datei ist größer, als das Regal annimmt.",

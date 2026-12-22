@@ -24,7 +24,24 @@ else if (book is not null)
         <div class="player">
             <p class="hint"><a href="/library/@book.Id">@book.Title</a></p>
             <h1>@book.Title</h1>
-            <p>@T("This book has no audiobook.")@if (!borrowed) { <text> <a href="/library/@book.Id">@T("Add one")</a></text> }</p>
+            @if (!string.IsNullOrWhiteSpace(book.AudioStoredName))
+            {
+                @* The book says it has a recording, and the server has lost it (a disk moved, a folder restored without it). *@
+                <p class="validation-message" role="alert">@T("This book's recording is missing from the server, so it can't be played.")
+                    @if (!borrowed)
+                    {
+                        <text> <a href="/library/@book.Id#files">@T("Upload it again")</a></text>
+                    }
+                    else
+                    {
+                        <text> @T("Ask its owner to upload it again.")</text>
+                    }
+                </p>
+            }
+            else
+            {
+                <p>@T("This book has no audiobook.")@if (!borrowed) { <text> <a href="/library/@book.Id">@T("Add one")</a></text> }</p>
+            }
         </div>
     }
     else
@@ -117,7 +134,7 @@ else if (book is not null)
                         <input type="range" min="0" max="100" value="100" data-player="volume" />
                     </label>
                 </div>
-                <p class="hint" role="status" data-show="note" data-slept="@T("Paused by the sleep timer. Play to carry on from here.")" data-finished="@T("The end. The book is marked finished.")" data-ended="@T("The end of the book.")" data-moved="@T("Your place was moved in another tab or on another device, so the player went there.")" hidden></p>
+                <p class="hint" role="status" data-show="note" data-slept="@T("Paused by the sleep timer. Play to carry on from here.")" data-finished="@T("The end. The book is marked finished.")" data-ended="@T("The end of the book.")" data-moved="@T("Your place was moved in another tab or on another device, so the player went there.")" data-failed="@T("The recording could not be played. Its file may be damaged, or the connection lost.")" hidden></p>
                 <p><AddToPlaylist BookId="plan.BookId" Title="@plan.Title" /></p>
 
                 @if (plan.HasEbook)
