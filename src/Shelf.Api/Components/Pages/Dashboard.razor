@@ -197,6 +197,53 @@ else
                     }
                 }
                 break;
+            case "passages":
+                if (passages.Waiting.Length + passages.Chosen > 0)
+                {
+                    <section id="passages" aria-labelledby="passages-heading">
+                        <h2 id="passages-heading">@T("From your highlights")</h2>
+                        @if (PassageNote is { } said)
+                        {
+                            <p class="saved" role="status">@said</p>
+                        }
+                        @if (passages.Waiting.Length == 0)
+                        {
+                            <p class="hint">@T("That's all for today. More come tomorrow.") <a href="/quotes">@T("Quotes & highlights")</a></p>
+                        }
+                        else
+                        {
+                            <ul class="quotes">
+                                @foreach (var passage in passages.Waiting)
+                                {
+                                    var key = $"{(passage.Highlight ? "highlight" : "quote")}:{passage.Id}";
+                                    var words = $"passage-{(passage.Highlight ? "h" : "q")}{passage.Id}";
+                                    <li>
+                                        <blockquote id="@words"><p>@passage.Text</p></blockquote>
+                                        @if (!string.IsNullOrWhiteSpace(passage.Note))
+                                        {
+                                            <p>@passage.Note</p>
+                                        }
+                                        <p class="hint">
+                                            <a href="/library/@passage.BookId">@passage.Title</a> · @passage.Author
+                                            @if (passage.Open is { } open)
+                                            {
+                                                <text> · <a href="@open">@T("Open in the reader")</a></text>
+                                            }
+                                        </p>
+                                        <form method="post" action="/books/passages/choose" class="passage-choices">
+                                            <AntiforgeryToken />
+                                            <input type="hidden" name="passage" value="@key" />
+                                            <button type="submit" class="quiet" name="choice" value="keep" aria-describedby="@words">@T("Keep it coming")</button>
+                                            <button type="submit" class="quiet" name="choice" value="less" aria-describedby="@words">@T("Less often")</button>
+                                            <button type="submit" class="quiet" name="choice" value="never" aria-describedby="@words">@T("Don't show it again")</button>
+                                        </form>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
+                break;
             case "added":
                 if (added.Count > 0)
                 {
@@ -285,6 +332,7 @@ else
     private BorrowedBook[] borrowed = [];
     private OpenShelf[] openShelves = [];
     private OpenShelfBook[] newOnShelves = [];
+    private PassagesToday passages = new([], 0);
 
     protected override async Task OnInitializedAsync()
     {
@@ -325,6 +373,11 @@ else
             openShelves = await Asking.OpenShelvesAsync(db);
             newOnShelves = openShelves.Length > 0 ? await Asking.NewOnOpenShelvesAsync(db, 8) : [];
         }
+        if (sections.Any(section => section is { Name: "passages", Shown: true }))
+        {
+            passages = await DailyPassages.TodayAsync(db);
+        }
+
         goal = await BookRules.GetGoalAsync(db);
         var today = Clock.Today;
         finishedThisYear = books.Count(book => book.Status == BookStatus.Finished && book.FinishedOn?.Year == today.Year) + await Rereads.EarlierFinishesAsync(db, today.Year);
@@ -349,11 +402,25 @@ else
         "shared" => T("Shared with you"),
         "reading" => T("Also reading"),
         "next" => T("Read next"),
+        "passages" => T("From your highlights"),
         "added" => T("Recently added"),
         _ => T("Recently finished"),
     };
 
-    [SupplyParameterFromQuery(Name = "arranged")]
+    // What was just chosen for a passage, said back.
+    [SupplyParameterFromQuery(Name = "passage")]
+    public string? Passage { get; set; }
+
+    private string? PassageNote => Passage switch
+    {
+        "keep" => T("It will come round again in a month."),
+        "less" => T("It will come round again in about six months."),
+        "never" => T("It won't be shown on Home again. It is still under Quotes & highlights, where you can let it come round again."),
+        _ => null,
+    };
+
+    // Not "arranged", its name before: that address went on to the library for good, and browsers remember it.
+    [SupplyParameterFromQuery(Name = "arrange")]
     public int? Arranged { get; set; }
 
     private string ProgressText(Book book)

@@ -39,6 +39,7 @@ public static class BookEndpoints
         books.MapPost("/series/alerts/check", async Task<IResult> (ShelfDb db, SeriesWatch watch, CancellationToken cancellationToken) =>
             await watch.CheckAsync(db.ReaderId, cancellationToken) is int found ? TypedResults.Ok(new { found }) : TypedResults.Conflict());
         books.MapPost("/home", ArrangeHome).ExcludeFromDescription();
+        DailyPassages.Map(books);
         books.MapGet("/places", ListPlaces);
         books.MapGet("/recommenders", ListRecommenders);
         books.MapGet("/quotes", ListAllQuotes);
@@ -694,7 +695,7 @@ public static class BookEndpoints
         var shown = form["shown"].OfType<string>().ToList();
         var sections = BookRules.ArrangeHome(await BookRules.GetHomeSectionsAsync(db, cancellationToken), shown, form["move"].FirstOrDefault());
         await BookRules.SetHomeSectionsAsync(db, sections, cancellationToken);
-        return TypedResults.Redirect("/?arranged=1#arrange-home");
+        return TypedResults.Redirect("/?arrange=1#arrange-home");
     }
 
     private static async Task<Ok<PlaceCount[]>> ListPlaces(ShelfDb db, CancellationToken cancellationToken)

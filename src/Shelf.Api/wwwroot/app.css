@@ -4234,6 +4234,13 @@ blockquote mark {
     }
 }
 
+/* Home: what to do with a passage that came round. */
+.passage-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
 /* Insights: a year of days, the favourites, and milestones on the way. */
 /* Too wide for most screens: read from the right, it opens at this week, with the months before a scroll away. */
 .year-scroll {

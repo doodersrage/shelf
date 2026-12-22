@@ -476,9 +476,9 @@ public static class BookRules
     }
 
     // Home's sections besides Continue, in their usual order: the year at a glance, what other readers share (books
-    // lent to this reader, and what is new on open shelves), the other books open, what to read next, the books
-    // lately added, and those lately finished.
-    public static readonly string[] HomeSectionNames = ["glance", "shared", "reading", "next", "added", "finished"];
+    // lent to this reader, and what is new on open shelves), the other books open, what to read next, a few
+    // passages kept long ago, the books lately added, and those lately finished.
+    public static readonly string[] HomeSectionNames = ["glance", "shared", "reading", "next", "passages", "added", "finished"];
 
     // The reader's order, each shown or hidden; a section they have never placed goes at the end, shown.
     public static List<(string Name, bool Shown)> HomeSections(string? stored)

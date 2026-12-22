@@ -4,8 +4,13 @@ Every release of Shelf, newest first. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+
+- **From your highlights, on Home**: three highlights or quotes you kept, from different books where there are enough, and other ones each day. For each, **Keep it coming** (again in a month), **Less often** (in about six), or **Don't show it again**. Only your own, once you've kept ten; not those of the last two weeks, nor from books you're reading. **Arrange Home** moves it or hides it.
+
 ### Fixed
 
+- **Arrange Home comes back to Home**, with its list still open, where saving went to the library.
 - **An evening's reading counts on that day everywhere.** Days have followed each reader's time zone since 2.21, but a few still went by UTC: time brought from KOReader's statistics, highlights and quotes in the journal and in each read's count, dates brought from Audiobookshelf, and club meetings on the calendar. Bring KOReader's statistics again to move time already brought to the right days.
 - **A highlight from a Kindle keeps the time the Kindle showed**, taken as your time zone's; it was taken as the server's. Highlights already brought keep the time they have.
 - **Tests: eleven tests that failed in the evening west of UTC pass at any hour**, as they now ask the same clock Shelf does.

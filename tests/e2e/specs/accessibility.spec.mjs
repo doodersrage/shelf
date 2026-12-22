@@ -182,6 +182,42 @@ test("the main pages pass an accessibility audit in Spanish, French, and German"
 });
 
 // Home with something shared: a book lent to the reader and another reader's open shelf, drawn and audited.
+test("a few old highlights come round on Home, are chosen for one at a time, and pass an accessibility audit", async ({ browser }) => {
+  const page = await signUp(browser, unique("Rememberer"), { viewport: { width: 390, height: 844 } });
+  // Ten kept on a Kindle last year, in two books.
+  const books = ["The First Tide", "The Second Tide"];
+  for (const title of books) await createBook(page, { title, author: "Some Writer", status: "Finished" });
+  const clippings = Array.from({ length: 10 }, (_, n) => `${books[n % 2]} (Writer, Some)\r\n- Your Highlight on page ${n + 1} | Location ${n + 1}0-${n + 1}2 | Added on Sunday, 5 October 2025 09:1${n}:00\r\n\r\nPassage number ${n}.\r\n==========\r\n`).join("");
+  const sent = await page.request.post("/books/highlights/kindle", { multipart: { file: { name: "My Clippings.txt", mimeType: "text/plain", buffer: Buffer.from(clippings) } } });
+  expect(sent.ok()).toBe(true);
+
+  const section = page.locator("#passages");
+  const failures = [];
+  for (const scheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(section.locator("blockquote")).toHaveCount(3);
+    failures.push(...(await audit(page, `${scheme} Home highlights`)));
+  }
+
+  const [first, ...rest] = await section.locator("blockquote").allTextContents();
+  await section.getByRole("button", { name: "Keep it coming" }).first().click();
+  await expect(section.getByRole("status")).toHaveText("It will come round again in a month.");
+  await expect(section.locator("blockquote")).toHaveText(rest);
+  await expect(section).not.toContainText(first.trim());
+  await section.getByRole("button", { name: "Don't show it again" }).first().click();
+  await expect(section.locator("blockquote")).toHaveCount(1);
+  await section.getByRole("button", { name: "Less often" }).click();
+  await expect(section).toContainText("That's all for today.");
+  await page.screenshot({ path: test.info().outputPath("passages.png") });
+
+  await page.goto("/quotes");
+  await ready(page);
+  await page.getByRole("button", { name: "Let them come round again" }).click();
+  await expect(page.getByText("Kept off Home")).toHaveCount(0);
+  expect(failures, failures.join("\n")).toEqual([]);
+});
+
 test("Home's Shared with you passes an accessibility audit", async ({ browser }) => {
   const readerName = unique("Shared Home Reader");
   const page = await signUp(browser, readerName);
