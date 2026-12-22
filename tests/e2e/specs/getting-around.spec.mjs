@@ -56,6 +56,20 @@ test("on a phone, Add opens a short list with scanning first", async ({ browser 
   noProblems(page);
 });
 
+test("arranging Home comes back to Home, with the list still open", async ({ browser }) => {
+  const page = await signUp(browser, unique("Arranger"));
+  await createBook(page, { title: "Somewhere To Start", author: "Someone" });
+  await page.goto("/");
+  await page.getByText("Arrange Home").click();
+  await page.getByRole("checkbox", { name: "Recently added" }).uncheck();
+  await page.locator("#arrange-home").getByRole("button", { name: "Save" }).click();
+  await page.waitForURL(/\/\?arrange=1/);
+  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Recently added" })).not.toBeChecked();
+  await expect(page.getByRole("heading", { name: "Recently added" })).toHaveCount(0);
+  noProblems(page);
+});
+
 test("following an author and starting a club work as plain pages", async ({ browser }) => {
   const page = await signUp(browser, unique("Planer"));
   await createBook(page, { title: "Followed Book", author: "Ada Plainpage" });

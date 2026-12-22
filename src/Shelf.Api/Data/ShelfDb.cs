@@ -136,6 +136,7 @@ public class ShelfDb : DbContext
     public DbSet<ResearchTopic> ResearchTopics => Set<ResearchTopic>();
     public DbSet<ResearchNote> ResearchNotes => Set<ResearchNote>();
     public DbSet<VocabularyWord> VocabularyWords => Set<VocabularyWord>();
+    public DbSet<PassageReview> PassageReviews => Set<PassageReview>();
     public DbSet<ParallelPassage> ParallelPassages => Set<ParallelPassage>();
     public DbSet<StoragePlace> StoragePlaces => Set<StoragePlace>();
     public DbSet<PositionReport> PositionReports => Set<PositionReport>();
@@ -442,6 +443,16 @@ public class ShelfDb : DbContext
             word.HasOne(item => item.Book).WithMany().HasForeignKey(item => item.BookId).OnDelete(DeleteBehavior.SetNull);
             word.HasOne<Reader>().WithMany().HasForeignKey(item => item.OwnerId).OnDelete(DeleteBehavior.Cascade);
             word.HasQueryFilter(item => item.OwnerId == ReaderId);
+        });
+
+        modelBuilder.Entity<PassageReview>(review =>
+        {
+            review.HasIndex(item => item.HighlightId).IsUnique();
+            review.HasIndex(item => item.QuoteId).IsUnique();
+            review.HasOne<Highlight>().WithMany().HasForeignKey(item => item.HighlightId).OnDelete(DeleteBehavior.Cascade);
+            review.HasOne<Quote>().WithMany().HasForeignKey(item => item.QuoteId).OnDelete(DeleteBehavior.Cascade);
+            review.HasOne<Reader>().WithMany().HasForeignKey(item => item.ReaderId).OnDelete(DeleteBehavior.Cascade);
+            review.HasQueryFilter(item => item.ReaderId == ReaderId);
         });
 
         modelBuilder.Entity<ParallelPassage>(passage =>

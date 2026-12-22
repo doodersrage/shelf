@@ -606,6 +606,15 @@ The user asked for what Audiobookshelf has and Shelf lacks, all of it, one at a 
 
 ---
 
+### Highlights that come round (approved by the owner 2026-12-21)
+
+- [x] Three of the reader's own highlights and quotes on Home each day, with keep, less often, and never.
+  - `DailyPassages.cs`; one table, `PassageReviews`, in an additive migration for each provider. Nothing is written until the reader chooses; the day's three are drawn by the date.
+  - Tests: `DailyPassagesTests` (the same all day, no replacement, days between, and that no one else's passages are shown or chosen for); `accessibility.spec` "a few old highlights come round on Home…".
+  - Left out on purpose: a reader's marks in books lent to them, and reminders by email or phone.
+
+---
+
 # M5 — Mobile, offline, accessibility, and localization
 
 **Goal:** Make the web-first experience comfortable and dependable across devices.

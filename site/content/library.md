@@ -6,7 +6,7 @@ description: The catalog, statuses, the library's views and filters, changing ma
 
 # Your library
 
-**Home** is the front page. When something wants you, **Needs you** comes first and names it: a book you lent that's overdue, a borrowed one due back within three days, a reader asking to borrow, new books in series you follow or by authors you follow. Otherwise it isn't there. Then the book you were last in leads, with a button straight back into it, and after it your shelf at a glance (reading, want to read, finished this year against your goal, on loan), **Shared with you** (the books other readers have lent you, ready to read or listen to; what is new on their open shelves, each a click from asking for it; and the shelves themselves), the other books you're reading, what to read next, what you added lately, and what you finished. **Arrange Home**, at the bottom, hides any of those and puts them in the order you like, on every device. **Library** holds every book on your shelf, as covers, a list, or a compact table (one line a book, with the columns you choose, and every match in one scroll), with search, chips for each status and for books on loan, e-books, and audiobooks, and an order that's kept for next time. On a cover, the status is a menu: change it there without opening the book. **Reading** gathers the books you have open, each a tap from your place, with your reading log of the last weeks and what you noted on the way.
+**Home** is the front page. When something wants you, **Needs you** comes first and names it: a book you lent that's overdue, a borrowed one due back within three days, a reader asking to borrow, new books in series you follow or by authors you follow. Otherwise it isn't there. Then the book you were last in leads, with a button straight back into it, and after it your shelf at a glance (reading, want to read, finished this year against your goal, on loan), **Shared with you** (the books other readers have lent you, ready to read or listen to; what is new on their open shelves, each a click from asking for it; and the shelves themselves), the other books you're reading, what to read next, a few passages [from your highlights](#from-your-highlights), what you added lately, and what you finished. **Arrange Home**, at the bottom, hides any of those and puts them in the order you like, on every device. **Library** holds every book on your shelf, as covers, a list, or a compact table (one line a book, with the columns you choose, and every match in one scroll), with search, chips for each status and for books on loan, e-books, and audiobooks, and an order that's kept for next time. On a cover, the status is a menu: change it there without opening the book. **Reading** gathers the books you have open, each a tap from your place, with your reading log of the last weeks and what you noted on the way.
 
 ![The library as covers, with search, a chip for each status, and the order it is in](assets/images/covers.png)
 
@@ -281,3 +281,13 @@ Reading a book in another language, select a word and choose **Look up**, then *
 ## Quotes
 
 Keep a quote on a book's page, with the page it is on. **Quotes & highlights** gathers every quote and every passage highlighted in the reader, with the books they came from, and searches their words, your notes, the titles, and the authors. Download them all [as Markdown](reading.md#exporting-highlights-and-notes).
+
+### From your highlights
+
+Once you've kept ten highlights and quotes, **Home** brings three of them back each day: the same three all day, from different books where there are enough, and other ones tomorrow. Each says which book it's from, and a highlight opens the reader at its chapter. For each, choose:
+
+- **Keep it coming**: it may come again in a month;
+- **Less often**: in about six months;
+- **Don't show it again**: never on Home. It stays under **Quotes & highlights**, where **Let them come round again** brings back all you've kept off.
+
+One you don't choose for may come any day. They are only your own: what a borrower marks in your books is theirs, and never shown to you. Those kept in the last two weeks, and those from books you're reading, wait. What you highlight in a book lent to you isn't among them. To hide the section or move it, use **Arrange Home**.

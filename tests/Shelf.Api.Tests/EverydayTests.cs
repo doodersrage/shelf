@@ -21,8 +21,8 @@ public sealed class EverydayTests(ShelfApiFactory factory) : IClassFixture<Shelf
         Assert.All(BookRules.HomeSections(null), section => Assert.True(section.Shown));
 
         var sections = BookRules.HomeSections("finished,-glance,nonsense,finished,next");
-        Assert.Equal(["finished", "glance", "next", "shared", "reading", "added"], sections.Select(section => section.Name));
-        Assert.Equal([true, false, true, true, true, true], sections.Select(section => section.Shown));
+        Assert.Equal(["finished", "glance", "next", "shared", "reading", "passages", "added"], sections.Select(section => section.Name));
+        Assert.Equal([true, false, true, true, true, true, true], sections.Select(section => section.Shown));
     }
 
     // Home leads with what other readers share: the books they've lent this reader, ready to read, and what is new on
@@ -91,7 +91,7 @@ public sealed class EverydayTests(ShelfApiFactory factory) : IClassFixture<Shelf
             scope.ServiceProvider.GetRequiredService<ShelfReader>().Use(readerId);
             var db = scope.ServiceProvider.GetRequiredService<ShelfDb>();
             Assert.Equal(
-                [("glance", true), ("shared", false), ("reading", false), ("next", false), ("finished", false), ("added", false)],
+                [("glance", true), ("shared", false), ("reading", false), ("next", false), ("passages", false), ("finished", false), ("added", false)],
                 await BookRules.GetHomeSectionsAsync(db));
             db.SeriesAlerts.Add(new SeriesAlert { OwnerId = readerId, Series = "The Murderbot Diaries", Author = "Martha Wells", Title = "System Collapse", WorkKey = "/works/OL1W", FoundAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync();

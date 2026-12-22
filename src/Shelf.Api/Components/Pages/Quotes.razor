@@ -6,6 +6,10 @@
 
 <h1>@T("Quotes & highlights")</h1>
 <p class="hint"><a href="/books/notes.zip" download>@T("Download them all as Markdown")</a>@T(", one file a book, for Obsidian or any notes app.")</p>
+@if (keptOff > 0)
+{
+    <p class="hint">@T("Kept off Home: {0}.", keptOff) <button type="button" class="quiet" @onclick="BringBack">@T("Let them come round again")</button></p>
+}
 
 @if (passages.Count == 0)
 {
@@ -68,6 +72,17 @@ else
 
 @code {
     private const int PageSize = 200;
+
+    // Passages the reader asked not to be shown on Home again.
+    private int keptOff;
+
+    private async Task BringBack()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        await DailyPassages.BringBackAsync(db);
+        keptOff = 0;
+    }
+
     private int shown = PageSize;
     private List<Passage> passages = [];
     private string query = "";
@@ -91,6 +106,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
+        keptOff = await DailyPassages.KeptOffAsync(db);
         var quotes = await db.Quotes.AsNoTracking()
             .Join(
                 db.Books.AsNoTracking(),
