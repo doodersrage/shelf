@@ -10,7 +10,7 @@
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" Version="4.1.100.2" />
     <PackageReference Include="Fido2" Version="4.3.3" />
-    <PackageReference Include="MailKit" Version="5.1.1" />
+    <PackageReference Include="MailKit" Version="5.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <!-- Brought in by the sign-in packages at 10.0.2, which CVE-2026-128145 affects; this can go once they ask for 10.0.16 themselves. -->
